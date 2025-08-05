@@ -1,26 +1,126 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert, Image } from 'react-native';
 import { router } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, User, Mail, Lock, Bell, Globe, Moon, Sun } from 'lucide-react-native';
+import { ArrowLeft, User, Mail, Lock, Bell, Globe, Moon, Sun, Camera, Upload } from 'lucide-react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { supabase } from '@/lib/supabase';
 
 export default function SettingsScreen() {
   const { theme, isDark, toggleTheme } = useTheme();
   const { user } = useAuth();
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
+  const [avatar, setAvatar] = useState(user?.avatar || '');
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [isUploading, setIsUploading] = useState(false);
 
-  const handleSave = () => {
-    Alert.alert('Success', 'Settings saved successfully!');
+  const handleSave = async () => {
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          name: name,
+          email: email,
+          avatar_url: avatar,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', user?.id);
+
+      if (error) {
+        throw error;
+      }
+
+      Alert.alert('Success', 'Settings saved successfully!');
+    } catch (error) {
+      console.error('Error saving settings:', error);
+      Alert.alert('Error', 'Failed to save settings. Please try again.');
+    }
   };
 
   const handleChangePassword = () => {
     Alert.alert('Change Password', 'Password change functionality would be implemented here.');
   };
 
+  const handleProfilePictureUpload = () => {
+    Alert.alert(
+      'Update Profile Picture',
+      'Choose how you want to update your profile picture',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Take Photo', onPress: () => takePhoto() },
+        { text: 'Choose from Gallery', onPress: () => pickImage() },
+        { text: 'Remove Photo', onPress: () => removePhoto(), style: 'destructive' },
+      ]
+    );
+  };
+
+  const takePhoto = async () => {
+    try {
+      const { status } = await ImagePicker.requestCameraPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission needed', 'Camera permission is required to take photos');
+        return;
+      }
+
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets[0]) {
+        await uploadProfilePicture(result.assets[0].uri);
+      }
+    } catch (error) {
+      Alert.alert('Error', 'Failed to take photo. Please try again.');
+    }
+  };
+
+  const pickImage = async () => {
+    try {
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission needed', 'Media library permission is required to select photos');
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets[0]) {
+        await uploadProfilePicture(result.assets[0].uri);
+      }
+    } catch (error) {
+      Alert.alert('Error', 'Failed to select image. Please try again.');
+    }
+  };
+
+  const uploadProfilePicture = async (imageUri: string) => {
+    setIsUploading(true);
+    try {
+      // For now, we'll just set the local URI
+      // In a real app, you would upload to Supabase Storage
+      setAvatar(imageUri);
+      Alert.alert('Success', 'Profile picture updated! Don\'t forget to save your changes.');
+    } catch (error) {
+      Alert.alert('Error', 'Failed to upload image. Please try again.');
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const removePhoto = () => {
+    setAvatar('');
+    Alert.alert('Success', 'Profile picture removed! Don\'t forget to save your changes.');
+  };
   const styles = StyleSheet.create({
     container: {
       flex: 1,
@@ -46,6 +146,58 @@ export default function SettingsScreen() {
     content: {
       paddingHorizontal: 24,
       paddingTop: 24,
+    },
+    profileSection: {
+      alignItems: 'center',
+      marginBottom: 32,
+    },
+    avatarContainer: {
+      position: 'relative',
+      marginBottom: 16,
+    },
+    avatar: {
+      width: 100,
+      height: 100,
+      borderRadius: 50,
+      backgroundColor: theme.surface,
+      borderWidth: 3,
+      borderColor: theme.border,
+    },
+    avatarPlaceholder: {
+      width: 100,
+      height: 100,
+      borderRadius: 50,
+      backgroundColor: theme.surface,
+      borderWidth: 3,
+      borderColor: theme.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    cameraButton: {
+      position: 'absolute',
+      bottom: 0,
+      right: 0,
+      backgroundColor: theme.text,
+      borderRadius: 20,
+      padding: 8,
+      borderWidth: 3,
+      borderColor: theme.background,
+    },
+    cameraButtonDisabled: {
+      opacity: 0.6,
+    },
+    changePhotoButton: {
+      backgroundColor: 'transparent',
+      borderWidth: 1,
+      borderColor: theme.border,
+      paddingHorizontal: 16,
+      paddingVertical: 8,
+      borderRadius: 20,
+    },
+    changePhotoButtonText: {
+      color: theme.text,
+      fontSize: 14,
+      fontFamily: 'Inter-SemiBold',
     },
     section: {
       marginBottom: 32,
@@ -155,6 +307,34 @@ export default function SettingsScreen() {
       </View>
 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+        <View style={styles.profileSection}>
+          <View style={styles.avatarContainer}>
+            {avatar ? (
+              <Image source={{ uri: avatar }} style={styles.avatar} />
+            ) : (
+              <View style={styles.avatarPlaceholder}>
+                <User size={40} color={theme.textSecondary} />
+              </View>
+            )}
+            <TouchableOpacity 
+              style={[styles.cameraButton, isUploading && styles.cameraButtonDisabled]}
+              onPress={handleProfilePictureUpload}
+              disabled={isUploading}
+            >
+              <Camera size={16} color={theme.background} />
+            </TouchableOpacity>
+          </View>
+          <TouchableOpacity 
+            style={styles.changePhotoButton} 
+            onPress={handleProfilePictureUpload}
+            disabled={isUploading}
+          >
+            <Text style={styles.changePhotoButtonText}>
+              {isUploading ? 'Uploading...' : 'Change Photo'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Personal Information</Text>
           
