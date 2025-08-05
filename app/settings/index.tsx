@@ -52,8 +52,8 @@ export default function SettingsScreen() {
       'Choose how you want to update your profile picture',
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Take Photo', onPress: takePhoto },
-        { text: 'Choose from Gallery', onPress: pickImage },
+        { text: 'Take Photo', onPress: () => takePhoto() },
+        { text: 'Choose from Gallery', onPress: () => pickImage() },
         ...(avatar ? [{ text: 'Remove Photo', onPress: () => removePhoto(), style: 'destructive' }] : []),
       ]
     );
@@ -71,7 +71,7 @@ export default function SettingsScreen() {
       }
 
       const result = await ImagePicker.launchCameraAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: [ImagePicker.MediaType.Images],
         allowsEditing: true,
         aspect: [1, 1],
         quality: 0.8,
@@ -105,7 +105,7 @@ export default function SettingsScreen() {
     setIsUploading(true);
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: [ImagePicker.MediaType.Images],
         allowsEditing: true,
         aspect: [1, 1],
         quality: 0.8,
