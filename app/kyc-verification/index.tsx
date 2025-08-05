@@ -319,7 +319,7 @@ export default function KYCVerificationScreen() {
       }
       setCurrentStep('review');
     } else if (currentStep === 'review') {
-      handleSubmitVerification();
+      submitKYCVerification();
     }
   };
 
@@ -335,16 +335,25 @@ export default function KYCVerificationScreen() {
     }
   };
 
-  const handleSubmitVerification = () => {
-    submitKYCVerification();
-  };
-
   const submitKYCVerification = async () => {
+    console.log('Starting KYC verification submission...');
+    
     try {
       if (!user?.id) {
+        console.error('User not authenticated');
         Alert.alert('Error', 'User not authenticated');
         return;
       }
+
+      console.log('User authenticated:', user.id);
+      console.log('Form data:', {
+        firstName,
+        lastName,
+        phoneNumber,
+        selectedCountry,
+        selectedIdType,
+        documents
+      });
 
       // Prepare the verification data
       const verificationData = {
@@ -394,17 +403,16 @@ export default function KYCVerificationScreen() {
         // Don't throw here as the main submission was successful
       }
 
-      Alert.alert(
-        'Success',
-        'Your verification has been submitted successfully!',
-        [{ text: 'OK', onPress: () => router.replace('/kyc-verification/success') }]
-      );
+      console.log('KYC verification process completed successfully');
+      
+      // Navigate to success page
+      router.replace('/kyc-verification/success');
 
     } catch (error) {
       console.error('Error submitting KYC verification:', error);
       Alert.alert(
         'Submission Failed',
-        'There was an error submitting your verification. Please check your internet connection and try again.',
+        `There was an error submitting your verification: ${error.message || 'Unknown error'}. Please try again.`,
         [{ text: 'OK' }]
       );
     }
