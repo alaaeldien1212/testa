@@ -46,7 +46,6 @@ export default function SettingsScreen() {
   };
 
   const handleProfilePictureUpload = () => {
-        { text: 'Choose from Gallery', onPress: () => pickImage() },
     // Test with a simple alert first
     Alert.alert('Test', 'Button is working!', [
       { text: 'Cancel', style: 'cancel' },
