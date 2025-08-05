@@ -46,13 +46,14 @@ export default function SettingsScreen() {
   };
 
   const handleProfilePictureUpload = () => {
+    console.log('Profile picture upload button pressed');
     Alert.alert(
       'Update Profile Picture',
       'Choose how you want to update your profile picture',
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Take Photo', onPress: () => takePhoto() },
-        { text: 'Choose from Gallery', onPress: () => pickImage() },
+        { text: 'Take Photo', onPress: takePhoto },
+        { text: 'Choose from Gallery', onPress: pickImage },
         ...(avatar ? [{ text: 'Remove Photo', onPress: () => removePhoto(), style: 'destructive' }] : []),
       ]
     );
@@ -93,7 +94,7 @@ export default function SettingsScreen() {
       }
     } catch (error) {
       console.error('Error taking photo:', error);
-      Alert.alert('Error', `Failed to take photo: ${error?.message || 'Please try again.'}`);
+      Alert.alert('Error', `Failed to take photo: ${error.message || 'Please try again.'}`);
     } finally {
       setIsUploading(false);
     }
@@ -103,13 +104,6 @@ export default function SettingsScreen() {
     console.log('Picking image for profile...');
     setIsUploading(true);
     try {
-      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (status !== 'granted') {
-        Alert.alert('Permission needed', 'Media library permission is required to select photos');
-        setIsUploading(false);
-        return;
-      }
-
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: true,
@@ -134,7 +128,7 @@ export default function SettingsScreen() {
       }
     } catch (error) {
       console.error('Error picking image:', error);
-      Alert.alert('Error', `Failed to select image: ${error?.message || 'Please try again.'}`);
+      Alert.alert('Error', `Failed to select image: ${error.message || 'Please try again.'}`);
     } finally {
       setIsUploading(false);
     }
