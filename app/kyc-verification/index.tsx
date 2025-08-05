@@ -395,9 +395,9 @@ export default function KYCVerificationScreen() {
       }
 
       Alert.alert(
-        'Verification Submitted Successfully! 🎉',
-        'Your identity verification has been submitted for review. Our team will review your documents and you will receive an update within 24-48 hours.\n\nYou can check the status in your profile settings.',
-        [{ text: 'OK', onPress: () => router.back() }]
+        'Success',
+        'Your verification has been submitted successfully!',
+        [{ text: 'OK', onPress: () => router.replace('/kyc-verification/success') }]
       );
 
     } catch (error) {
