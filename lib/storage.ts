@@ -34,10 +34,18 @@ const getBlobAndExtension = async (uri: string): Promise<{ blob: Blob; extension
     } else {
       // Handle file URI
       const response = await fetch(uri);
+      if (!response.ok) {
+        throw new Error(`Failed to fetch file: ${response.status} ${response.statusText}`);
+      }
       const blob = await response.blob();
       
       // Extract extension from URI
-      const extension = uri.split('.').pop()?.toLowerCase() || 'jpg';
+      let extension = uri.split('.').pop()?.toLowerCase() || 'jpg';
+      
+      // Validate extension
+      if (!['jpg', 'jpeg', 'png', 'webp'].includes(extension)) {
+        extension = 'jpg'; // Default to jpg for unknown extensions
+      }
       
       return { blob, extension };
     }
@@ -107,7 +115,15 @@ export const uploadKYCDocument = async (
     const { blob, extension } = await getBlobAndExtension(uri);
 
     // Create file name with user ID and document type
-    const fileName = `${user.data.user.id}/${documentType}-${Date.now()}.${extension}`;
+    const timestamp = Date.now();
+    const fileName = `${user.data.user.id}/${documentType}_${timestamp}.${extension}`;
+
+    console.log('Uploading KYC document:', {
+      fileName,
+      blobSize: blob.size,
+      blobType: blob.type,
+      documentType
+    });
 
     // Upload to Supabase storage
     const { data, error } = await supabase.storage
@@ -118,25 +134,26 @@ export const uploadKYCDocument = async (
       });
 
     if (error) {
+      console.error('Supabase storage error:', error);
       throw error;
     }
 
-    // Get signed URL for private access
-    const { data: urlData, error: urlError } = await supabase.storage
-      .from('kyc-documents')
-      .createSignedUrl(data.path, 3600); // 1 hour expiry
+    console.log('Upload successful:', data);
 
-    if (urlError) {
-      throw urlError;
-    }
+    // Get public URL for KYC documents (they will be protected by RLS)
+    const { data: urlData } = supabase.storage
+      .from('kyc-documents')
+      .getPublicUrl(data.path);
+
+    console.log('Public URL generated:', urlData.publicUrl);
 
     return {
-      url: urlData.signedUrl,
+      url: urlData.publicUrl,
       path: data.path,
     };
   } catch (error) {
     console.error('Error uploading KYC document:', error);
-    throw new Error('Failed to upload KYC document');
+    throw new Error(`Failed to upload KYC document: ${error.message || 'Unknown error'}`);
   }
 };
 

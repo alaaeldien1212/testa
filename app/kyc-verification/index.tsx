@@ -11,6 +11,7 @@ import { PhoneNumberInput } from '@/components/PhoneNumberInput';
 import { DocumentUpload } from '@/components/DocumentUpload';
 import { uploadKYCDocument } from '@/lib/storage';
 import { supabase } from '@/lib/supabase';
+import { Alert } from 'react-native';
 
 type KYCStep = 'country' | 'personal' | 'documents' | 'review';
 
@@ -336,22 +337,78 @@ export default function KYCVerificationScreen() {
   };
 
   const handleSubmitVerification = () => {
-    console.log('Submitting KYC verification with data:', {
-      country: selectedCountry,
-      name: `${firstName} ${lastName}`,
-      phone: `${countryCode} ${phoneNumber}`,
-      address: `${address}, ${city} ${postCode}`,
-      idType: selectedIdType,
-      documents: Object.keys(documents).filter(key => documents[key as keyof typeof documents])
-    });
-    
-    // In a real app, you would save this data to a KYC table
-    // For now, we'll just show success message
-    Alert.alert(
-      'Verification Submitted Successfully! 🎉',
-      'Your identity verification has been submitted for review. Our team will review your documents and you will receive an update within 24-48 hours.\n\nYou can check the status in your profile settings.',
-      [{ text: 'OK', onPress: () => router.back() }]
-    );
+    submitKYCVerification();
+  };
+
+  const submitKYCVerification = async () => {
+    try {
+      if (!user?.id) {
+        Alert.alert('Error', 'User not authenticated');
+        return;
+      }
+
+      // Prepare the verification data
+      const verificationData = {
+        user_id: user.id,
+        status: 'pending',
+        id_type: selectedIdType,
+        first_name: firstName.trim(),
+        last_name: lastName.trim(),
+        phone_number: `${countryCode} ${phoneNumber}`.trim(),
+        address: address.trim(),
+        city: city.trim(),
+        country: selectedCountry,
+        postal_code: postCode.trim(),
+        id_front_url: documents.id_front!,
+        id_back_url: documents.id_back,
+        selfie_url: documents.selfie!,
+        submitted_at: new Date().toISOString(),
+      };
+
+      console.log('Submitting KYC verification:', verificationData);
+
+      // Insert into kyc_verifications table
+      const { data, error } = await supabase
+        .from('kyc_verifications')
+        .insert([verificationData])
+        .select()
+        .single();
+
+      if (error) {
+        console.error('KYC submission error:', error);
+        throw error;
+      }
+
+      console.log('KYC verification submitted successfully:', data);
+
+      // Update user's KYC status to pending
+      const { error: profileError } = await supabase
+        .from('profiles')
+        .update({ 
+          kyc_status: 'pending',
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', user.id);
+
+      if (profileError) {
+        console.error('Profile update error:', profileError);
+        // Don't throw here as the main submission was successful
+      }
+
+      Alert.alert(
+        'Verification Submitted Successfully! 🎉',
+        'Your identity verification has been submitted for review. Our team will review your documents and you will receive an update within 24-48 hours.\n\nYou can check the status in your profile settings.',
+        [{ text: 'OK', onPress: () => router.back() }]
+      );
+
+    } catch (error) {
+      console.error('Error submitting KYC verification:', error);
+      Alert.alert(
+        'Submission Failed',
+        'There was an error submitting your verification. Please check your internet connection and try again.',
+        [{ text: 'OK' }]
+      );
+    }
   };
 
   const handleCountrySelect = (country: typeof countries[0]) => {

@@ -74,11 +74,16 @@ export const DocumentUpload: React.FC<DocumentUploadProps> = ({
       if (!result.canceled && result.assets[0]) {
         console.log(`Document ${documentType} captured:`, result.assets[0].uri);
         
-        // Upload to Supabase storage
-        const uploadResult = await uploadKYCDocument(result.assets[0].uri, documentType);
-        onDocumentUpload(documentType, uploadResult.url);
-        
-        Alert.alert('Success', 'Document uploaded successfully!');
+        try {
+          // Upload to Supabase storage
+          const uploadResult = await uploadKYCDocument(result.assets[0].uri, documentType);
+          onDocumentUpload(documentType, uploadResult.url);
+          
+          Alert.alert('Success', 'Document uploaded successfully!');
+        } catch (error) {
+          console.error('Upload error:', error);
+          Alert.alert('Upload Failed', 'Failed to upload document. Please try again.');
+        }
       } else {
         console.log('Photo capture was cancelled');
       }
@@ -100,11 +105,16 @@ export const DocumentUpload: React.FC<DocumentUploadProps> = ({
       if (!result.canceled && result.assets[0]) {
         console.log(`Document ${documentType} selected:`, result.assets[0].uri);
         
-        // Upload to Supabase storage
-        const uploadResult = await uploadKYCDocument(result.assets[0].uri, documentType);
-        onDocumentUpload(documentType, uploadResult.url);
-        
-        Alert.alert('Success', 'Document uploaded successfully!');
+        try {
+          // Upload to Supabase storage
+          const uploadResult = await uploadKYCDocument(result.assets[0].uri, documentType);
+          onDocumentUpload(documentType, uploadResult.url);
+          
+          Alert.alert('Success', 'Document uploaded successfully!');
+        } catch (error) {
+          console.error('Upload error:', error);
+          Alert.alert('Upload Failed', 'Failed to upload document. Please try again.');
+        }
       } else {
         console.log('Image selection was cancelled');
       }
