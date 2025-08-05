@@ -38,27 +38,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    let mounted = true;
+
     // Get initial session
     supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      if (session?.user) {
-        loadUserProfile(session.user);
+      if (mounted) {
+        setSession(session);
+        if (session?.user) {
+          loadUserProfile(session.user);
+        }
+        setIsLoading(false);
       }
-      setIsLoading(false);
     });
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      setSession(session);
-      if (session?.user) {
-        await loadUserProfile(session.user);
-      } else {
-        setUser(null);
+      if (mounted) {
+        setSession(session);
+        if (session?.user) {
+          await loadUserProfile(session.user);
+        } else {
+          setUser(null);
+        }
+        setIsLoading(false);
       }
-      setIsLoading(false);
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const loadUserProfile = async (supabaseUser: SupabaseUser) => {
@@ -70,9 +79,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .eq('id', supabaseUser.id)
         .single();
 
-      if (error && error.code !== 'PGRST116') {
-        console.error('Error loading profile:', error);
-        return;
+      if (error) {
+        if (error.code === 'PGRST116') {
+          // No profile found, this is expected for new users
+          console.log('No profile found for user, will be created on first login');
+        } else {
+          console.error('Error loading profile:', error);
+        }
+        // Continue with basic user data even if profile doesn't exist
       }
 
       const userData: User = {
@@ -89,6 +103,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(userData);
     } catch (error) {
       console.error('Error loading user profile:', error);
+      // Set basic user data even if profile loading fails
+      const userData: User = {
+        id: supabaseUser.id,
+        email: supabaseUser.email!,
+        name: supabaseUser.user_metadata?.name || '',
+        isHost: false,
+        isVerified: false,
+        kycStatus: 'not_started',
+        isAdmin: false,
+      };
+      setUser(userData);
     }
   };
 
