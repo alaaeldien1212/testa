@@ -6,6 +6,48 @@ export interface UploadResult {
 }
 
 /**
+ * Helper function to get blob and file extension from URI
+ */
+const getBlobAndExtension = async (uri: string): Promise<{ blob: Blob; extension: string }> => {
+  try {
+    // Check if it's a data URI (base64)
+    if (uri.startsWith('data:')) {
+      const [header, base64Data] = uri.split(',');
+      const mimeType = header.match(/data:([^;]+)/)?.[1] || 'image/jpeg';
+      
+      // Extract extension from MIME type
+      let extension = 'jpg';
+      if (mimeType.includes('png')) extension = 'png';
+      else if (mimeType.includes('webp')) extension = 'webp';
+      else if (mimeType.includes('jpeg') || mimeType.includes('jpg')) extension = 'jpg';
+      
+      // Convert base64 to blob
+      const byteCharacters = atob(base64Data);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], { type: mimeType });
+      
+      return { blob, extension };
+    } else {
+      // Handle file URI
+      const response = await fetch(uri);
+      const blob = await response.blob();
+      
+      // Extract extension from URI
+      const extension = uri.split('.').pop()?.toLowerCase() || 'jpg';
+      
+      return { blob, extension };
+    }
+  } catch (error) {
+    console.error('Error processing URI:', error);
+    throw new Error('Failed to process image URI');
+  }
+};
+
+/**
  * Upload a profile picture for the current user
  */
 export const uploadProfilePicture = async (uri: string): Promise<UploadResult> => {
@@ -15,13 +57,11 @@ export const uploadProfilePicture = async (uri: string): Promise<UploadResult> =
       throw new Error('User not authenticated');
     }
 
-    // Create file name with user ID and timestamp
-    const fileExt = uri.split('.').pop()?.toLowerCase() || 'jpg';
-    const fileName = `${user.data.user.id}/profile-${Date.now()}.${fileExt}`;
+    // Get blob and extension from URI
+    const { blob, extension } = await getBlobAndExtension(uri);
 
-    // Convert URI to blob for upload
-    const response = await fetch(uri);
-    const blob = await response.blob();
+    // Create file name with user ID and timestamp
+    const fileName = `${user.data.user.id}/profile-${Date.now()}.${extension}`;
 
     // Upload to Supabase storage
     const { data, error } = await supabase.storage
@@ -63,13 +103,11 @@ export const uploadKYCDocument = async (
       throw new Error('User not authenticated');
     }
 
-    // Create file name with user ID and document type
-    const fileExt = uri.split('.').pop()?.toLowerCase() || 'jpg';
-    const fileName = `${user.data.user.id}/${documentType}-${Date.now()}.${fileExt}`;
+    // Get blob and extension from URI
+    const { blob, extension } = await getBlobAndExtension(uri);
 
-    // Convert URI to blob for upload
-    const response = await fetch(uri);
-    const blob = await response.blob();
+    // Create file name with user ID and document type
+    const fileName = `${user.data.user.id}/${documentType}-${Date.now()}.${extension}`;
 
     // Upload to Supabase storage
     const { data, error } = await supabase.storage
@@ -112,15 +150,13 @@ export const uploadListingPicture = async (uri: string, listingId?: string): Pro
       throw new Error('User not authenticated');
     }
 
-    // Create file name with user ID and optional listing ID
-    const fileExt = uri.split('.').pop()?.toLowerCase() || 'jpg';
-    const fileName = listingId 
-      ? `${user.data.user.id}/${listingId}/image-${Date.now()}.${fileExt}`
-      : `${user.data.user.id}/listing-${Date.now()}.${fileExt}`;
+    // Get blob and extension from URI
+    const { blob, extension } = await getBlobAndExtension(uri);
 
-    // Convert URI to blob for upload
-    const response = await fetch(uri);
-    const blob = await response.blob();
+    // Create file name with user ID and optional listing ID
+    const fileName = listingId 
+      ? `${user.data.user.id}/${listingId}/image-${Date.now()}.${extension}`
+      : `${user.data.user.id}/listing-${Date.now()}.${extension}`;
 
     // Upload to Supabase storage
     const { data, error } = await supabase.storage
