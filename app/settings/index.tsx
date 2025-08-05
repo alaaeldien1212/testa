@@ -63,7 +63,6 @@ export default function SettingsScreen() {
       const { status } = await ImagePicker.requestCameraPermissionsAsync();
       if (status !== 'granted') {
         Alert.alert('Permission needed', 'Camera permission is required to take photos');
-        setIsUploading(false);
         return;
       }
 
@@ -77,6 +76,8 @@ export default function SettingsScreen() {
       if (!result.canceled && result.assets[0]) {
         setAvatar(result.assets[0].uri);
         Alert.alert('Success', 'Profile picture updated! Don\'t forget to save your changes.');
+      } else {
+        console.log('Photo capture was cancelled');
       }
     } catch (error) {
       console.error('Error taking photo:', error);
@@ -92,7 +93,6 @@ export default function SettingsScreen() {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== 'granted') {
         Alert.alert('Permission needed', 'Media library permission is required to select photos');
-        setIsUploading(false);
         return;
       }
 
@@ -106,6 +106,8 @@ export default function SettingsScreen() {
       if (!result.canceled && result.assets[0]) {
         setAvatar(result.assets[0].uri);
         Alert.alert('Success', 'Profile picture updated! Don\'t forget to save your changes.');
+      } else {
+        console.log('Image selection was cancelled');
       }
     } catch (error) {
       console.error('Error picking image:', error);

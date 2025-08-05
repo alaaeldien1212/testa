@@ -334,6 +334,7 @@ export default function KYCVerificationScreen() {
   };
 
   const handleSubmitVerification = () => {
+    console.log('Submitting KYC verification...');
     Alert.alert(
       'Verification Submitted',
       'Your documents have been submitted for review. You will receive an update within 24-48 hours.',
@@ -347,6 +348,7 @@ export default function KYCVerificationScreen() {
   };
 
   const handleDocumentUpload = (type: keyof typeof documents, uri: string) => {
+    console.log(`Uploading document ${type}:`, uri);
     setDocuments(prev => ({ ...prev, [type]: uri }));
   };
 

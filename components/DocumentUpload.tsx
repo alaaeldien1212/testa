@@ -56,6 +56,7 @@ export const DocumentUpload: React.FC<DocumentUploadProps> = ({
   };
 
   const takePhoto = async (documentType: keyof typeof documents) => {
+    try {
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
     if (status !== 'granted') {
       Alert.alert('Permission needed', 'Camera permission is required to take photos');
@@ -70,11 +71,20 @@ export const DocumentUpload: React.FC<DocumentUploadProps> = ({
     });
 
     if (!result.canceled && result.assets[0]) {
+        console.log(`Document ${documentType} captured:`, result.assets[0].uri);
       onDocumentUpload(documentType, result.assets[0].uri);
+        Alert.alert('Success', 'Document uploaded successfully!');
+      } else {
+        console.log('Photo capture was cancelled');
+    }
+    } catch (error) {
+      console.error('Error taking photo:', error);
+      Alert.alert('Error', 'Failed to take photo. Please try again.');
     }
   };
 
   const pickImage = async (documentType: keyof typeof documents) => {
+    try {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
@@ -83,7 +93,15 @@ export const DocumentUpload: React.FC<DocumentUploadProps> = ({
     });
 
     if (!result.canceled && result.assets[0]) {
+        console.log(`Document ${documentType} selected:`, result.assets[0].uri);
       onDocumentUpload(documentType, result.assets[0].uri);
+        Alert.alert('Success', 'Document uploaded successfully!');
+      } else {
+        console.log('Image selection was cancelled');
+    }
+    } catch (error) {
+      console.error('Error picking image:', error);
+      Alert.alert('Error', 'Failed to select image. Please try again.');
     }
   };
 
