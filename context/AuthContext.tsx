@@ -153,27 +153,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         throw error;
       }
 
-      // Create user profile
-      if (data.user) {
-        const { error: profileError } = await supabase
-          .from('profiles')
-          .insert({
-            id: data.user.id,
-            name,
-            email,
-            is_host: false,
-            is_verified: false,
-            kyc_status: 'not_started',
-            is_admin: email === 'admin@stayhub.com',
-          });
-
-        if (profileError) {
-          console.error('Error creating profile:', profileError);
-        }
-      }
     } catch (error) {
       console.error('Registration error:', error);
-      throw new Error('Registration failed. Please try again.');
+      throw new Error(error.message || 'Registration failed. Please try again.');
     } finally {
       setIsLoading(false);
     }

@@ -34,7 +34,7 @@ export default function RegisterScreen() {
       await register(email, password, name);
       router.replace('/(tabs)');
     } catch (error) {
-      Alert.alert('Error', 'Registration failed');
+      Alert.alert('Error', error.message || 'Registration failed. Please try again.');
     }
   };
 
