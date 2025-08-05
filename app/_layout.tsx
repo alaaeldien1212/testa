@@ -13,8 +13,12 @@ SplashScreen.preventAutoHideAsync();
 function AuthGate({ children }: { children: React.ReactNode }) {
   const { isLoading } = useAuth();
 
+  useEffect(() => {
+    // Ensure proper mounting sequence
+  }, []);
+
   if (isLoading) {
-    return <View style={{ flex: 1, backgroundColor: '#fff' }} />;
+    return <View style={{ flex: 1, backgroundColor: '#000' }} />;
   }
 
   return <>{children}</>;

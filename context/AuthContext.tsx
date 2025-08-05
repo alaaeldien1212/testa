@@ -42,12 +42,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // Get initial session
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (mounted && session) {
+      if (mounted) {
         setSession(session);
-        loadUserProfile(session.user);
-      } else if (mounted) {
-        setSession(null);
-        setIsLoading(false);
+        if (session?.user) {
+          loadUserProfile(session.user);
+        } else {
+          setIsLoading(false);
+        }
       }
     });
 
