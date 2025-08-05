@@ -58,10 +58,12 @@ export default function SettingsScreen() {
   };
 
   const takePhoto = async () => {
+    setIsUploading(true);
     try {
       const { status } = await ImagePicker.requestCameraPermissionsAsync();
       if (status !== 'granted') {
         Alert.alert('Permission needed', 'Camera permission is required to take photos');
+        setIsUploading(false);
         return;
       }
 
@@ -73,18 +75,24 @@ export default function SettingsScreen() {
       });
 
       if (!result.canceled && result.assets[0]) {
-        await uploadProfilePicture(result.assets[0].uri);
+        setAvatar(result.assets[0].uri);
+        Alert.alert('Success', 'Profile picture updated! Don\'t forget to save your changes.');
       }
     } catch (error) {
+      console.error('Error taking photo:', error);
       Alert.alert('Error', 'Failed to take photo. Please try again.');
+    } finally {
+      setIsUploading(false);
     }
   };
 
   const pickImage = async () => {
+    setIsUploading(true);
     try {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== 'granted') {
         Alert.alert('Permission needed', 'Media library permission is required to select photos');
+        setIsUploading(false);
         return;
       }
 
@@ -96,22 +104,12 @@ export default function SettingsScreen() {
       });
 
       if (!result.canceled && result.assets[0]) {
-        await uploadProfilePicture(result.assets[0].uri);
+        setAvatar(result.assets[0].uri);
+        Alert.alert('Success', 'Profile picture updated! Don\'t forget to save your changes.');
       }
     } catch (error) {
+      console.error('Error picking image:', error);
       Alert.alert('Error', 'Failed to select image. Please try again.');
-    }
-  };
-
-  const uploadProfilePicture = async (imageUri: string) => {
-    setIsUploading(true);
-    try {
-      // For now, we'll just set the local URI
-      // In a real app, you would upload to Supabase Storage
-      setAvatar(imageUri);
-      Alert.alert('Success', 'Profile picture updated! Don\'t forget to save your changes.');
-    } catch (error) {
-      Alert.alert('Error', 'Failed to upload image. Please try again.');
     } finally {
       setIsUploading(false);
     }
