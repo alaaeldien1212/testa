@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, User, Mail, Lock, Bell, Globe, Moon, Sun, Camera, Upload } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { supabase } from '@/lib/supabase';
+import { uploadProfilePicture } from '@/lib/storage';
 
 export default function SettingsScreen() {
   const { theme, isDark, toggleTheme } = useTheme();
@@ -63,6 +64,7 @@ export default function SettingsScreen() {
       const { status } = await ImagePicker.requestCameraPermissionsAsync();
       if (status !== 'granted') {
         Alert.alert('Permission needed', 'Camera permission is required to take photos');
+        setIsUploading(false);
         return;
       }
 
@@ -74,14 +76,22 @@ export default function SettingsScreen() {
       });
 
       if (!result.canceled && result.assets[0]) {
-        setAvatar(result.assets[0].uri);
-        Alert.alert('Success', 'Profile picture updated! Don\'t forget to save your changes.');
+        console.log('Photo captured:', result.assets[0].uri);
+        
+        // Upload to Supabase storage
+        const uploadResult = await uploadProfilePicture(result.assets[0].uri);
+        setAvatar(uploadResult.url);
+        
+        // Update profile in database immediately
+        await updateProfilePicture(uploadResult.url);
+        
+        Alert.alert('Success', 'Profile picture updated successfully!');
       } else {
         console.log('Photo capture was cancelled');
       }
     } catch (error) {
       console.error('Error taking photo:', error);
-      Alert.alert('Error', 'Failed to take photo. Please try again.');
+      Alert.alert('Error', `Failed to take photo: ${error.message || 'Please try again.'}`);
     } finally {
       setIsUploading(false);
     }
@@ -93,6 +103,7 @@ export default function SettingsScreen() {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== 'granted') {
         Alert.alert('Permission needed', 'Media library permission is required to select photos');
+        setIsUploading(false);
         return;
       }
 
@@ -104,22 +115,67 @@ export default function SettingsScreen() {
       });
 
       if (!result.canceled && result.assets[0]) {
-        setAvatar(result.assets[0].uri);
-        Alert.alert('Success', 'Profile picture updated! Don\'t forget to save your changes.');
+        console.log('Image selected:', result.assets[0].uri);
+        
+        // Upload to Supabase storage
+        const uploadResult = await uploadProfilePicture(result.assets[0].uri);
+        setAvatar(uploadResult.url);
+        
+        // Update profile in database immediately
+        await updateProfilePicture(uploadResult.url);
+        
+        Alert.alert('Success', 'Profile picture updated successfully!');
       } else {
         console.log('Image selection was cancelled');
       }
     } catch (error) {
       console.error('Error picking image:', error);
-      Alert.alert('Error', 'Failed to select image. Please try again.');
+      Alert.alert('Error', `Failed to select image: ${error.message || 'Please try again.'}`);
     } finally {
       setIsUploading(false);
     }
   };
 
   const removePhoto = () => {
-    setAvatar('');
-    Alert.alert('Success', 'Profile picture removed! Don\'t forget to save your changes.');
+    Alert.alert(
+      'Remove Profile Picture',
+      'Are you sure you want to remove your profile picture?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { 
+          text: 'Remove', 
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              setAvatar('');
+              await updateProfilePicture('');
+              Alert.alert('Success', 'Profile picture removed successfully!');
+            } catch (error) {
+              Alert.alert('Error', 'Failed to remove profile picture.');
+            }
+          }
+        }
+      ]
+    );
+  };
+
+  const updateProfilePicture = async (avatarUrl: string) => {
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          avatar_url: avatarUrl,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', user?.id);
+
+      if (error) {
+        throw error;
+      }
+    } catch (error) {
+      console.error('Error updating profile picture:', error);
+      throw new Error('Failed to update profile picture in database');
+    }
   };
   const styles = StyleSheet.create({
     container: {

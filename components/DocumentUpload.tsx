@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, Image, Alert } from 'react-na
 import { useTheme } from '@/context/ThemeContext';
 import { Camera, Upload, CircleCheck as CheckCircle, Circle as XCircle } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { uploadKYCDocument } from '@/lib/storage';
 
 interface DocumentUploadProps {
   selectedIdType: 'passport' | 'drivers_license' | 'national_id';
@@ -57,51 +58,59 @@ export const DocumentUpload: React.FC<DocumentUploadProps> = ({
 
   const takePhoto = async (documentType: keyof typeof documents) => {
     try {
-    const { status } = await ImagePicker.requestCameraPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert('Permission needed', 'Camera permission is required to take photos');
-      return;
-    }
+      const { status } = await ImagePicker.requestCameraPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission needed', 'Camera permission is required to take photos');
+        return;
+      }
 
-    const result = await ImagePicker.launchCameraAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: documentType === 'selfie' ? [1, 1] : [4, 3],
-      quality: 0.8,
-    });
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: documentType === 'selfie' ? [1, 1] : [4, 3],
+        quality: 0.8,
+      });
 
-    if (!result.canceled && result.assets[0]) {
+      if (!result.canceled && result.assets[0]) {
         console.log(`Document ${documentType} captured:`, result.assets[0].uri);
-      onDocumentUpload(documentType, result.assets[0].uri);
+        
+        // Upload to Supabase storage
+        const uploadResult = await uploadKYCDocument(result.assets[0].uri, documentType);
+        onDocumentUpload(documentType, uploadResult.url);
+        
         Alert.alert('Success', 'Document uploaded successfully!');
       } else {
         console.log('Photo capture was cancelled');
-    }
+      }
     } catch (error) {
       console.error('Error taking photo:', error);
-      Alert.alert('Error', 'Failed to take photo. Please try again.');
+      Alert.alert('Error', `Failed to take photo: ${error.message || 'Please try again.'}`);
     }
   };
 
   const pickImage = async (documentType: keyof typeof documents) => {
     try {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: documentType === 'selfie' ? [1, 1] : [4, 3],
-      quality: 0.8,
-    });
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: documentType === 'selfie' ? [1, 1] : [4, 3],
+        quality: 0.8,
+      });
 
-    if (!result.canceled && result.assets[0]) {
+      if (!result.canceled && result.assets[0]) {
         console.log(`Document ${documentType} selected:`, result.assets[0].uri);
-      onDocumentUpload(documentType, result.assets[0].uri);
+        
+        // Upload to Supabase storage
+        const uploadResult = await uploadKYCDocument(result.assets[0].uri, documentType);
+        onDocumentUpload(documentType, uploadResult.url);
+        
         Alert.alert('Success', 'Document uploaded successfully!');
       } else {
         console.log('Image selection was cancelled');
-    }
+      }
     } catch (error) {
       console.error('Error picking image:', error);
-      Alert.alert('Error', 'Failed to select image. Please try again.');
+      Alert.alert('Error', `Failed to select image: ${error.message || 'Please try again.'}`);
     }
   };
 

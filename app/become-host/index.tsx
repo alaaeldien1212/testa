@@ -8,6 +8,7 @@ import { ArrowLeft, Chrome as Home, MapPin, Camera, Upload, Wifi, Car, Snowflake
 import { HostStepIndicator } from '@/components/HostStepIndicator';
 import { CountrySelector } from '@/components/CountrySelector';
 import * as ImagePicker from 'expo-image-picker';
+import { uploadListingPicture } from '@/lib/storage';
 
 type HostStep = 'property-type' | 'location' | 'amenities' | 'photos' | 'title-description' | 'pricing' | 'availability' | 'review';
 
@@ -206,15 +207,23 @@ export default function BecomeHostScreen() {
       const result = await ImagePicker.launchCameraAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         aspect: [4, 3],
+        quality: 0.8,
       });
       
       if (!result.canceled && result.assets?.[0]) {
-        setPhotos(prev => [...prev, result.assets[0].uri]);
+        console.log('Photo captured for listing:', result.assets[0].uri);
+        
+        // Upload to Supabase storage
+        const uploadResult = await uploadListingPicture(result.assets[0].uri);
+        setPhotos(prev => [...prev, uploadResult.url]);
+        
+        Alert.alert('Success', 'Photo uploaded successfully!');
       } else {
-        Alert.alert('Error', 'Unable to take photo. Please try again.');
+        console.log('Photo capture was cancelled');
       }
     } catch (error) {
-      Alert.alert('Error', 'Unable to take photo. Please try again.');
+      console.error('Error taking photo:', error);
+      Alert.alert('Error', `Failed to take photo: ${error.message || 'Please try again.'}`);
     } finally {
       setIsUploading(false);
     }
@@ -233,15 +242,23 @@ export default function BecomeHostScreen() {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         aspect: [4, 3],
+        quality: 0.8,
       });
       
       if (!result.canceled && result.assets?.[0]) {
-        setPhotos(prev => [...prev, result.assets[0].uri]);
+        console.log('Image selected for listing:', result.assets[0].uri);
+        
+        // Upload to Supabase storage
+        const uploadResult = await uploadListingPicture(result.assets[0].uri);
+        setPhotos(prev => [...prev, uploadResult.url]);
+        
+        Alert.alert('Success', 'Photo uploaded successfully!');
       } else {
-        Alert.alert('Error', 'Unable to select photo. Please try again.');
+        console.log('Image selection was cancelled');
       }
     } catch (error) {
-      Alert.alert('Error', 'Unable to select photo. Please try again.');
+      console.error('Error picking image:', error);
+      Alert.alert('Error', `Failed to select image: ${error.message || 'Please try again.'}`);
     } finally {
       setIsUploading(false);
     }

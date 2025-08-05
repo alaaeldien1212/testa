@@ -9,6 +9,8 @@ import { KYCStepIndicator } from '@/components/KYCStepIndicator';
 import { CountrySelector } from '@/components/CountrySelector';
 import { PhoneNumberInput } from '@/components/PhoneNumberInput';
 import { DocumentUpload } from '@/components/DocumentUpload';
+import { uploadKYCDocument } from '@/lib/storage';
+import { supabase } from '@/lib/supabase';
 
 type KYCStep = 'country' | 'personal' | 'documents' | 'review';
 
@@ -334,10 +336,20 @@ export default function KYCVerificationScreen() {
   };
 
   const handleSubmitVerification = () => {
-    console.log('Submitting KYC verification...');
+    console.log('Submitting KYC verification with data:', {
+      country: selectedCountry,
+      name: `${firstName} ${lastName}`,
+      phone: `${countryCode} ${phoneNumber}`,
+      address: `${address}, ${city} ${postCode}`,
+      idType: selectedIdType,
+      documents: Object.keys(documents).filter(key => documents[key as keyof typeof documents])
+    });
+    
+    // In a real app, you would save this data to a KYC table
+    // For now, we'll just show success message
     Alert.alert(
-      'Verification Submitted',
-      'Your documents have been submitted for review. You will receive an update within 24-48 hours.',
+      'Verification Submitted Successfully! 🎉',
+      'Your identity verification has been submitted for review. Our team will review your documents and you will receive an update within 24-48 hours.\n\nYou can check the status in your profile settings.',
       [{ text: 'OK', onPress: () => router.back() }]
     );
   };
@@ -348,7 +360,7 @@ export default function KYCVerificationScreen() {
   };
 
   const handleDocumentUpload = (type: keyof typeof documents, uri: string) => {
-    console.log(`Uploading document ${type}:`, uri);
+    console.log(`Document ${type} uploaded:`, uri);
     setDocuments(prev => ({ ...prev, [type]: uri }));
   };
 
