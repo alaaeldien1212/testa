@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { supabase } from '@/lib/supabase';
+import { Session, User as SupabaseUser } from '@supabase/supabase-js';
 
 export interface User {
   id: string;
@@ -15,6 +16,7 @@ export interface User {
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
+  session: Session | null;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, name: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -32,46 +34,78 @@ export const useAuth = () => {
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    loadUser();
+    // Get initial session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      if (session?.user) {
+        loadUserProfile(session.user);
+      }
+      setIsLoading(false);
+    });
+
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      setSession(session);
+      if (session?.user) {
+        await loadUserProfile(session.user);
+      } else {
+        setUser(null);
+      }
+      setIsLoading(false);
+    });
+
+    return () => subscription.unsubscribe();
   }, []);
 
-  const loadUser = async () => {
+  const loadUserProfile = async (supabaseUser: SupabaseUser) => {
     try {
-      const userData = await AsyncStorage.getItem('user');
-      if (userData) {
-        setUser(JSON.parse(userData));
+      // Get user profile from profiles table
+      const { data: profile, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', supabaseUser.id)
+        .single();
+
+      if (error && error.code !== 'PGRST116') {
+        console.error('Error loading profile:', error);
+        return;
       }
+
+      const userData: User = {
+        id: supabaseUser.id,
+        email: supabaseUser.email!,
+        name: profile?.name || supabaseUser.user_metadata?.name || '',
+        avatar: profile?.avatar_url,
+        isHost: profile?.is_host || false,
+        isVerified: profile?.is_verified || false,
+        kycStatus: profile?.kyc_status || 'not_started',
+        isAdmin: profile?.is_admin || false,
+      };
+
+      setUser(userData);
     } catch (error) {
-      console.error('Error loading user:', error);
-    } finally {
-      setIsLoading(false);
+      console.error('Error loading user profile:', error);
     }
   };
 
   const login = async (email: string, password: string) => {
     setIsLoading(true);
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      const mockUser: User = {
-        id: '1',
+      const { data, error } = await supabase.auth.signInWithPassword({
         email,
-        name: 'John Doe',
-        avatar: 'https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=150',
-        isHost: false,
-        isVerified: true,
-        kycStatus: 'not_started',
-        isAdmin: email === 'admin@stayhub.com', // Make admin@stayhub.com an admin
-      };
-      
-      setUser(mockUser);
-      await AsyncStorage.setItem('user', JSON.stringify(mockUser));
+        password,
+      });
+
+      if (error) {
+        throw error;
+      }
     } catch (error) {
-      throw new Error('Login failed');
+      console.error('Login error:', error);
+      throw new Error('Invalid email or password');
     } finally {
       setIsLoading(false);
     }
@@ -80,23 +114,41 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const register = async (email: string, password: string, name: string) => {
     setIsLoading(true);
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      const mockUser: User = {
-        id: '1',
+      const { data, error } = await supabase.auth.signUp({
         email,
-        name,
-        isHost: false,
-        isVerified: false,
-        kycStatus: 'not_started',
-        isAdmin: email === 'admin@stayhub.com', // Make admin@stayhub.com an admin
-      };
-      
-      setUser(mockUser);
-      await AsyncStorage.setItem('user', JSON.stringify(mockUser));
+        password,
+        options: {
+          data: {
+            name,
+          },
+        },
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      // Create user profile
+      if (data.user) {
+        const { error: profileError } = await supabase
+          .from('profiles')
+          .insert({
+            id: data.user.id,
+            name,
+            email,
+            is_host: false,
+            is_verified: false,
+            kyc_status: 'not_started',
+            is_admin: email === 'admin@stayhub.com',
+          });
+
+        if (profileError) {
+          console.error('Error creating profile:', profileError);
+        }
+      }
     } catch (error) {
-      throw new Error('Registration failed');
+      console.error('Registration error:', error);
+      throw new Error('Registration failed. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -104,15 +156,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = async () => {
     try {
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        console.error('Logout error:', error);
+      }
       setUser(null);
-      await AsyncStorage.removeItem('user');
+      setSession(null);
     } catch (error) {
       console.error('Error logging out:', error);
     }
   };
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, session, isLoading, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );
