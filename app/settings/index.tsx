@@ -53,12 +53,13 @@ export default function SettingsScreen() {
         { text: 'Cancel', style: 'cancel' },
         { text: 'Take Photo', onPress: () => takePhoto() },
         { text: 'Choose from Gallery', onPress: () => pickImage() },
-        { text: 'Remove Photo', onPress: () => removePhoto(), style: 'destructive' },
+        ...(avatar ? [{ text: 'Remove Photo', onPress: () => removePhoto(), style: 'destructive' }] : []),
       ]
     );
   };
 
   const takePhoto = async () => {
+    console.log('Taking photo for profile...');
     setIsUploading(true);
     try {
       const { status } = await ImagePicker.requestCameraPermissionsAsync();
@@ -80,6 +81,7 @@ export default function SettingsScreen() {
         
         // Upload to Supabase storage
         const uploadResult = await uploadProfilePicture(result.assets[0].uri);
+        console.log('Upload successful:', uploadResult.url);
         setAvatar(uploadResult.url);
         
         // Update profile in database immediately
@@ -91,13 +93,14 @@ export default function SettingsScreen() {
       }
     } catch (error) {
       console.error('Error taking photo:', error);
-      Alert.alert('Error', `Failed to take photo: ${error.message || 'Please try again.'}`);
+      Alert.alert('Error', `Failed to take photo: ${error?.message || 'Please try again.'}`);
     } finally {
       setIsUploading(false);
     }
   };
 
   const pickImage = async () => {
+    console.log('Picking image for profile...');
     setIsUploading(true);
     try {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -119,6 +122,7 @@ export default function SettingsScreen() {
         
         // Upload to Supabase storage
         const uploadResult = await uploadProfilePicture(result.assets[0].uri);
+        console.log('Upload successful:', uploadResult.url);
         setAvatar(uploadResult.url);
         
         // Update profile in database immediately
@@ -130,13 +134,14 @@ export default function SettingsScreen() {
       }
     } catch (error) {
       console.error('Error picking image:', error);
-      Alert.alert('Error', `Failed to select image: ${error.message || 'Please try again.'}`);
+      Alert.alert('Error', `Failed to select image: ${error?.message || 'Please try again.'}`);
     } finally {
       setIsUploading(false);
     }
   };
 
   const removePhoto = () => {
+    console.log('Removing profile photo...');
     Alert.alert(
       'Remove Profile Picture',
       'Are you sure you want to remove your profile picture?',
@@ -147,10 +152,12 @@ export default function SettingsScreen() {
           style: 'destructive',
           onPress: async () => {
             try {
+              console.log('Removing photo from profile...');
               setAvatar('');
               await updateProfilePicture('');
               Alert.alert('Success', 'Profile picture removed successfully!');
             } catch (error) {
+              console.error('Error removing photo:', error);
               Alert.alert('Error', 'Failed to remove profile picture.');
             }
           }
@@ -160,6 +167,7 @@ export default function SettingsScreen() {
   };
 
   const updateProfilePicture = async (avatarUrl: string) => {
+    console.log('Updating profile picture in database:', avatarUrl);
     try {
       const { error } = await supabase
         .from('profiles')
@@ -170,8 +178,10 @@ export default function SettingsScreen() {
         .eq('id', user?.id);
 
       if (error) {
+        console.error('Database update error:', error);
         throw error;
       }
+      console.log('Profile picture updated successfully in database');
     } catch (error) {
       console.error('Error updating profile picture:', error);
       throw new Error('Failed to update profile picture in database');
