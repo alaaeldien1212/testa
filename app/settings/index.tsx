@@ -46,21 +46,24 @@ export default function SettingsScreen() {
   };
 
   const handleProfilePictureUpload = () => {
-    console.log('Profile picture upload button pressed');
-    Alert.alert(
-      'Update Profile Picture',
-      'Choose how you want to update your profile picture',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Take Photo', onPress: () => takePhoto() },
         { text: 'Choose from Gallery', onPress: () => pickImage() },
-        ...(avatar ? [{ text: 'Remove Photo', onPress: () => removePhoto(), style: 'destructive' }] : []),
-      ]
-    );
+    // Test with a simple alert first
+    Alert.alert('Test', 'Button is working!', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Take Photo', onPress: () => {
+        console.log('Take Photo pressed');
+        takePhoto();
+      }},
+      { text: 'Choose Gallery', onPress: () => {
+        console.log('Choose Gallery pressed');
+        pickImage();
+      }},
+    ]);
   };
 
   const takePhoto = async () => {
     console.log('Taking photo for profile...');
+    Alert.alert('Camera', 'Camera function called');
     setIsUploading(true);
     try {
       const { status } = await ImagePicker.requestCameraPermissionsAsync();
@@ -102,6 +105,7 @@ export default function SettingsScreen() {
 
   const pickImage = async () => {
     console.log('Picking image for profile...');
+    Alert.alert('Gallery', 'Gallery function called');
     setIsUploading(true);
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
