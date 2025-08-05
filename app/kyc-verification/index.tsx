@@ -11,7 +11,6 @@ import { PhoneNumberInput } from '@/components/PhoneNumberInput';
 import { DocumentUpload } from '@/components/DocumentUpload';
 import { uploadKYCDocument } from '@/lib/storage';
 import { supabase } from '@/lib/supabase';
-import { Alert } from 'react-native';
 
 type KYCStep = 'country' | 'personal' | 'documents' | 'review';
 
