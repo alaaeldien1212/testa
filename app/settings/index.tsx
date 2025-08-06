@@ -46,23 +46,19 @@ export default function SettingsScreen() {
   };
 
   const handleProfilePictureUpload = () => {
-    // Test with a simple alert first
-    Alert.alert('Test', 'Button is working!', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Take Photo', onPress: () => {
-        console.log('Take Photo pressed');
-        takePhoto();
-      }},
-      { text: 'Choose Gallery', onPress: () => {
-        console.log('Choose Gallery pressed');
-        pickImage();
-      }},
-    ]);
+    Alert.alert(
+      'Update Profile Picture',
+      'Choose how you want to update your profile picture',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Take Photo', onPress: () => takePhoto() },
+        { text: 'Choose from Gallery', onPress: () => pickImage() },
+        { text: 'Remove Photo', onPress: () => removePhoto(), style: 'destructive' },
+      ]
+    );
   };
 
   const takePhoto = async () => {
-    console.log('Taking photo for profile...');
-    Alert.alert('Camera', 'Camera function called');
     setIsUploading(true);
     try {
       const { status } = await ImagePicker.requestCameraPermissionsAsync();
@@ -73,7 +69,7 @@ export default function SettingsScreen() {
       }
 
       const result = await ImagePicker.launchCameraAsync({
-        mediaTypes: [ImagePicker.MediaType.Images],
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: true,
         aspect: [1, 1],
         quality: 0.8,
@@ -84,7 +80,6 @@ export default function SettingsScreen() {
         
         // Upload to Supabase storage
         const uploadResult = await uploadProfilePicture(result.assets[0].uri);
-        console.log('Upload successful:', uploadResult.url);
         setAvatar(uploadResult.url);
         
         // Update profile in database immediately
@@ -103,12 +98,17 @@ export default function SettingsScreen() {
   };
 
   const pickImage = async () => {
-    console.log('Picking image for profile...');
-    Alert.alert('Gallery', 'Gallery function called');
     setIsUploading(true);
     try {
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission needed', 'Media library permission is required to select photos');
+        setIsUploading(false);
+        return;
+      }
+
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: [ImagePicker.MediaType.Images],
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: true,
         aspect: [1, 1],
         quality: 0.8,
@@ -119,7 +119,6 @@ export default function SettingsScreen() {
         
         // Upload to Supabase storage
         const uploadResult = await uploadProfilePicture(result.assets[0].uri);
-        console.log('Upload successful:', uploadResult.url);
         setAvatar(uploadResult.url);
         
         // Update profile in database immediately
@@ -138,7 +137,6 @@ export default function SettingsScreen() {
   };
 
   const removePhoto = () => {
-    console.log('Removing profile photo...');
     Alert.alert(
       'Remove Profile Picture',
       'Are you sure you want to remove your profile picture?',
@@ -149,12 +147,10 @@ export default function SettingsScreen() {
           style: 'destructive',
           onPress: async () => {
             try {
-              console.log('Removing photo from profile...');
               setAvatar('');
               await updateProfilePicture('');
               Alert.alert('Success', 'Profile picture removed successfully!');
             } catch (error) {
-              console.error('Error removing photo:', error);
               Alert.alert('Error', 'Failed to remove profile picture.');
             }
           }
@@ -164,7 +160,6 @@ export default function SettingsScreen() {
   };
 
   const updateProfilePicture = async (avatarUrl: string) => {
-    console.log('Updating profile picture in database:', avatarUrl);
     try {
       const { error } = await supabase
         .from('profiles')
@@ -175,10 +170,8 @@ export default function SettingsScreen() {
         .eq('id', user?.id);
 
       if (error) {
-        console.error('Database update error:', error);
         throw error;
       }
-      console.log('Profile picture updated successfully in database');
     } catch (error) {
       console.error('Error updating profile picture:', error);
       throw new Error('Failed to update profile picture in database');
