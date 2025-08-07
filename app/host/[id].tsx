@@ -66,10 +66,14 @@ export default function HostProfileScreen() {
         .from('profiles')
         .select('*')
         .eq('id', hostId)
-        .single();
+        .maybeSingle();
 
       if (profileError) {
         throw profileError;
+      }
+
+      if (!profile) {
+        throw new Error('Host profile not found');
       }
 
       setHostProfile(profile);
