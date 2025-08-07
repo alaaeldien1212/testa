@@ -1,215 +1,52 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Alert, Modal, Dimensions } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Alert, Modal, Dimensions, ActivityIndicator } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, User, Mail, Phone, MapPin, Calendar, Shield, CircleCheck as CheckCircle, CircleAlert as AlertCircle, Clock, Ban, UserCheck, FileText, Chrome as Home, Star, DollarSign, ZoomIn, X } from 'lucide-react-native';
+import { fetchUserProfile, verifyUser, suspendUser, banUser, UserProfile, UserListing, UserBooking, HostBooking } from '@/lib/admin';
+import { useAuth } from '@/context/AuthContext';
 
 const { width, height } = Dimensions.get('window');
 
-interface UserProfile {
-  id: string;
-  name: string;
-  email: string;
-  phone?: string;
-  avatar?: string;
-  address?: string;
-  city?: string;
-  country?: string;
-  isHost: boolean;
-  isVerified: boolean;
-  kycStatus: 'not_started' | 'pending' | 'verified' | 'rejected';
-  joinedDate: string;
-  lastActive: string;
-  totalBookings: number;
-  totalEarnings: number;
-  totalSpent: number;
-  status: 'active' | 'suspended' | 'banned';
-  documents: {
-    idFront?: string;
-    idBack?: string;
-    selfie?: string;
-    idType?: string;
-  };
-  listings: UserListing[];
-  bookingHistory: UserBooking[];
-  hostingHistory: HostBooking[];
-  reviews: number;
-  rating: number;
-}
-
-interface UserListing {
-  id: string;
-  name: string;
-  location: string;
-  price: number;
-  status: 'active' | 'inactive' | 'pending' | 'suspended';
-  image: string;
-  bookings: number;
-  earnings: number;
-  rating: number;
-  reviews: number;
-  createdDate: string;
-}
-
-interface UserBooking {
-  id: string;
-  propertyName: string;
-  propertyImage: string;
-  hostName: string;
-  location: string;
-  checkIn: string;
-  checkOut: string;
-  guests: number;
-  totalPrice: number;
-  status: 'completed' | 'cancelled' | 'upcoming';
-  bookingDate: string;
-}
-
-interface HostBooking {
-  id: string;
-  propertyName: string;
-  propertyImage: string;
-  guestName: string;
-  guestAvatar?: string;
-  checkIn: string;
-  checkOut: string;
-  guests: number;
-  totalPrice: number;
-  hostEarnings: number;
-  status: 'completed' | 'cancelled' | 'upcoming';
-  bookingDate: string;
-}
-
-const mockUserProfile: UserProfile = {
-  id: '1',
-  name: 'John Doe',
-  email: 'john@example.com',
-  phone: '+1 (555) 123-4567',
-  avatar: 'https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=150',
-  address: '123 Main Street',
-  city: 'San Francisco',
-  country: 'United States',
-  isHost: true,
-  isVerified: true,
-  kycStatus: 'verified',
-  joinedDate: '2024-01-15',
-  lastActive: '2024-03-15',
-  totalBookings: 12,
-  totalEarnings: 2400,
-  totalSpent: 800,
-  status: 'active',
-  documents: {
-    idFront: 'https://images.pexels.com/photos/6801648/pexels-photo-6801648.jpeg?auto=compress&cs=tinysrgb&w=400',
-    idBack: 'https://images.pexels.com/photos/6801648/pexels-photo-6801648.jpeg?auto=compress&cs=tinysrgb&w=400',
-    selfie: 'https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=400',
-    idType: 'Driver\'s License',
-  },
-  listings: [
-    {
-      id: '1',
-      name: 'Modern Loft in Downtown',
-      location: 'San Francisco, CA',
-      price: 120,
-      status: 'active',
-      image: 'https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=400',
-      bookings: 28,
-      earnings: 3360,
-      rating: 4.8,
-      reviews: 142,
-      createdDate: '2024-01-20',
-    },
-    {
-      id: '2',
-      name: 'Cozy Beach House',
-      location: 'Malibu, CA',
-      price: 200,
-      status: 'active',
-      image: 'https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=400',
-      bookings: 15,
-      earnings: 3000,
-      rating: 4.9,
-      reviews: 89,
-      createdDate: '2024-02-01',
-    },
-  ],
-  bookingHistory: [
-    {
-      id: '1',
-      propertyName: 'Mountain Cabin Retreat',
-      propertyImage: 'https://images.pexels.com/photos/1029599/pexels-photo-1029599.jpeg?auto=compress&cs=tinysrgb&w=400',
-      hostName: 'Emma Wilson',
-      location: 'Aspen, CO',
-      checkIn: 'Mar 15',
-      checkOut: 'Mar 18',
-      guests: 2,
-      totalPrice: 540,
-      status: 'completed',
-      bookingDate: '2024-03-10',
-    },
-    {
-      id: '2',
-      propertyName: 'Urban Studio Apartment',
-      propertyImage: 'https://images.pexels.com/photos/2062431/pexels-photo-2062431.jpeg?auto=compress&cs=tinysrgb&w=400',
-      hostName: 'David Kim',
-      location: 'New York, NY',
-      checkIn: 'Apr 22',
-      checkOut: 'Apr 25',
-      guests: 1,
-      totalPrice: 285,
-      status: 'upcoming',
-      bookingDate: '2024-04-15',
-    },
-  ],
-  hostingHistory: [
-    {
-      id: '1',
-      propertyName: 'Modern Loft in Downtown',
-      propertyImage: 'https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=400',
-      guestName: 'Alice Johnson',
-      guestAvatar: 'https://images.pexels.com/photos/1239291/pexels-photo-1239291.jpeg?auto=compress&cs=tinysrgb&w=150',
-      checkIn: 'Mar 10',
-      checkOut: 'Mar 13',
-      guests: 2,
-      totalPrice: 360,
-      hostEarnings: 320,
-      status: 'completed',
-      bookingDate: '2024-03-05',
-    },
-    {
-      id: '2',
-      propertyName: 'Cozy Beach House',
-      propertyImage: 'https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=400',
-      guestName: 'Bob Smith',
-      checkIn: 'Apr 18',
-      checkOut: 'Apr 21',
-      guests: 4,
-      totalPrice: 600,
-      hostEarnings: 540,
-      status: 'upcoming',
-      bookingDate: '2024-04-10',
-    },
-  ],
-  reviews: 28,
-  rating: 4.8,
-};
-
 export default function AdminUserProfileScreen() {
-  const { id } = useLocalSearchParams();
   const { theme } = useTheme();
+  const { user: adminUser } = useAuth();
+  const { id: userId } = useLocalSearchParams();
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [selectedTab, setSelectedTab] = useState<'info' | 'documents' | 'listings' | 'hosting'>('info');
-  const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [showImageModal, setShowImageModal] = useState(false);
+  const [selectedImage, setSelectedImage] = useState<string>('');
 
-  const user = mockUserProfile; // In real app, fetch by id
+  // Fetch user profile on component mount
+  useEffect(() => {
+    if (userId) {
+      fetchProfile();
+    }
+  }, [userId]);
 
-  const tabs = [
-    { id: 'info', label: 'User Info' },
-    { id: 'documents', label: 'Documents' },
-    { id: 'listings', label: 'Booking History' },
-    { id: 'hosting', label: 'Hosting History' },
-  ];
+  const fetchProfile = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const profile = await fetchUserProfile(userId as string);
+      setUserProfile(profile);
+    } catch (err) {
+      console.error('Error fetching user profile:', err);
+      setError('Failed to load user profile. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSuspendUser = () => {
+    if (!adminUser?.id) {
+      Alert.alert('Error', 'You must be logged in to suspend users');
+      return;
+    }
+
     Alert.alert(
       'Suspend User',
       'Are you sure you want to suspend this user? They will not be able to access the platform.',
@@ -218,25 +55,81 @@ export default function AdminUserProfileScreen() {
         { 
           text: 'Suspend', 
           style: 'destructive',
-          onPress: () => Alert.alert('Success', 'User has been suspended.')
+          onPress: async () => {
+            try {
+              await suspendUser(userId as string, 'Admin suspension');
+              Alert.alert('Success', 'User has been suspended.');
+              fetchProfile(); // Refresh the profile
+            } catch (error) {
+              Alert.alert('Error', 'Failed to suspend user. Please try again.');
+            }
+          }
         }
       ]
     );
   };
 
   const handleVerifyUser = () => {
+    if (!adminUser?.id) {
+      Alert.alert('Error', 'You must be logged in to verify users');
+      return;
+    }
+
     Alert.alert(
       'Verify User',
-      'Mark this user as verified?',
+      'Are you sure you want to verify this user? This will approve their KYC and mark them as verified.',
       [
         { text: 'Cancel', style: 'cancel' },
         { 
           text: 'Verify', 
-          onPress: () => Alert.alert('Success', 'User has been verified.')
+          onPress: async () => {
+            try {
+              await verifyUser(userId as string, adminUser.id);
+              Alert.alert('Success', 'User has been verified successfully.');
+              fetchProfile(); // Refresh the profile
+            } catch (error) {
+              Alert.alert('Error', 'Failed to verify user. Please try again.');
+            }
+          }
         }
       ]
     );
   };
+
+  const handleBanUser = () => {
+    if (!adminUser?.id) {
+      Alert.alert('Error', 'You must be logged in to ban users');
+      return;
+    }
+
+    Alert.alert(
+      'Ban User',
+      'Are you sure you want to ban this user? This action cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { 
+          text: 'Ban', 
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await banUser(userId as string, 'Admin ban');
+              Alert.alert('Success', 'User has been banned.');
+              fetchProfile(); // Refresh the profile
+            } catch (error) {
+              Alert.alert('Error', 'Failed to ban user. Please try again.');
+            }
+          }
+        }
+      ]
+    );
+  };
+
+  const tabs = [
+    { id: 'info', label: 'User Info' },
+    { id: 'documents', label: 'Documents' },
+    { id: 'listings', label: 'Booking History' },
+    { id: 'hosting', label: 'Hosting History' },
+  ];
 
   const getKYCStatusIcon = (status: string) => {
     switch (status) {
@@ -789,40 +682,40 @@ export default function AdminUserProfileScreen() {
         <Text style={styles.sectionTitle}>Personal Information</Text>
         <View style={styles.infoRow}>
           <Mail size={20} color={theme.text} style={styles.infoIcon} />
-          <Text style={styles.infoText}>{user.email}</Text>
+          <Text style={styles.infoText}>{userProfile?.email}</Text>
         </View>
-        {user.phone && (
+        {userProfile?.phone && (
           <View style={styles.infoRow}>
             <Phone size={20} color={theme.text} style={styles.infoIcon} />
-            <Text style={styles.infoText}>{user.phone}</Text>
+            <Text style={styles.infoText}>{userProfile.phone}</Text>
           </View>
         )}
-        {user.address && (
+        {userProfile?.address && (
           <View style={styles.infoRow}>
             <MapPin size={20} color={theme.text} style={styles.infoIcon} />
-            <Text style={styles.infoText}>{user.address}, {user.city}, {user.country}</Text>
+            <Text style={styles.infoText}>{userProfile.address}, {userProfile.city}, {userProfile.country}</Text>
           </View>
         )}
         <View style={styles.infoRow}>
           <Calendar size={20} color={theme.text} style={styles.infoIcon} />
-          <Text style={styles.infoText}>Joined {new Date(user.joinedDate).toLocaleDateString()}</Text>
+          <Text style={styles.infoText}>Joined {new Date(userProfile?.joinedDate || '').toLocaleDateString()}</Text>
         </View>
         <View style={styles.infoRow}>
           <Clock size={20} color={theme.text} style={styles.infoIcon} />
-          <Text style={styles.infoText}>Last active {new Date(user.lastActive).toLocaleDateString()}</Text>
+          <Text style={styles.infoText}>Last active {new Date(userProfile?.lastActive || '').toLocaleDateString()}</Text>
         </View>
       </View>
 
-      {user.isHost && (
+      {userProfile?.isHost && (
         <View style={styles.infoSection}>
           <Text style={styles.sectionTitle}>Host Information</Text>
           <View style={styles.infoRow}>
             <Shield size={20} color={theme.text} style={styles.infoIcon} />
-            <Text style={styles.infoText}>{user.listings.length} Active Listings</Text>
+            <Text style={styles.infoText}>{userProfile.listings.length} Active Listings</Text>
           </View>
           <View style={styles.infoRow}>
             <CheckCircle size={20} color={theme.text} style={styles.infoIcon} />
-            <Text style={styles.infoText}>{user.reviews} Reviews ({user.rating}★)</Text>
+            <Text style={styles.infoText}>{userProfile.reviews} Reviews ({userProfile.rating}★)</Text>
           </View>
         </View>
       )}
@@ -832,18 +725,18 @@ export default function AdminUserProfileScreen() {
   const renderDocumentsTab = () => (
     <View style={styles.tabContent}>
       <View style={styles.documentsGrid}>
-        {user.documents.idFront && (
+        {userProfile?.documents.idFront && (
           <View style={styles.documentCard}>
             <View style={styles.documentHeader}>
-              <Text style={styles.documentTitle}>ID Front ({user.documents.idType})</Text>
-              {getKYCStatusIcon(user.kycStatus)}
+              <Text style={styles.documentTitle}>ID Front ({userProfile.documents.idType})</Text>
+              {getKYCStatusIcon(userProfile.kycStatus)}
             </View>
-            <TouchableOpacity onPress={() => setSelectedImage(user.documents.idFront!)}>
-              <Image source={{ uri: user.documents.idFront }} style={styles.documentImage} />
+            <TouchableOpacity onPress={() => setSelectedImage(userProfile.documents.idFront!)}>
+              <Image source={{ uri: userProfile.documents.idFront }} style={styles.documentImage} />
             </TouchableOpacity>
             <TouchableOpacity 
               style={styles.viewFullButton}
-              onPress={() => setSelectedImage(user.documents.idFront!)}
+              onPress={() => setSelectedImage(userProfile.documents.idFront!)}
             >
               <ZoomIn size={16} color={theme.text} />
               <Text style={styles.viewFullButtonText}>View Full Size</Text>
@@ -851,18 +744,18 @@ export default function AdminUserProfileScreen() {
           </View>
         )}
 
-        {user.documents.idBack && (
+        {userProfile?.documents.idBack && (
           <View style={styles.documentCard}>
             <View style={styles.documentHeader}>
               <Text style={styles.documentTitle}>ID Back</Text>
-              {getKYCStatusIcon(user.kycStatus)}
+              {getKYCStatusIcon(userProfile.kycStatus)}
             </View>
-            <TouchableOpacity onPress={() => setSelectedImage(user.documents.idBack!)}>
-              <Image source={{ uri: user.documents.idBack }} style={styles.documentImage} />
+            <TouchableOpacity onPress={() => setSelectedImage(userProfile.documents.idBack!)}>
+              <Image source={{ uri: userProfile.documents.idBack }} style={styles.documentImage} />
             </TouchableOpacity>
             <TouchableOpacity 
               style={styles.viewFullButton}
-              onPress={() => setSelectedImage(user.documents.idBack!)}
+              onPress={() => setSelectedImage(userProfile.documents.idBack!)}
             >
               <ZoomIn size={16} color={theme.text} />
               <Text style={styles.viewFullButtonText}>View Full Size</Text>
@@ -870,18 +763,18 @@ export default function AdminUserProfileScreen() {
           </View>
         )}
 
-        {user.documents.selfie && (
+        {userProfile?.documents.selfie && (
           <View style={styles.documentCard}>
             <View style={styles.documentHeader}>
               <Text style={styles.documentTitle}>Selfie Verification</Text>
-              {getKYCStatusIcon(user.kycStatus)}
+              {getKYCStatusIcon(userProfile.kycStatus)}
             </View>
-            <TouchableOpacity onPress={() => setSelectedImage(user.documents.selfie!)}>
-              <Image source={{ uri: user.documents.selfie }} style={styles.documentImage} />
+            <TouchableOpacity onPress={() => setSelectedImage(userProfile.documents.selfie!)}>
+              <Image source={{ uri: userProfile.documents.selfie }} style={styles.documentImage} />
             </TouchableOpacity>
             <TouchableOpacity 
               style={styles.viewFullButton}
-              onPress={() => setSelectedImage(user.documents.selfie!)}
+              onPress={() => setSelectedImage(userProfile.documents.selfie!)}
             >
               <ZoomIn size={16} color={theme.text} />
               <Text style={styles.viewFullButtonText}>View Full Size</Text>
@@ -889,7 +782,7 @@ export default function AdminUserProfileScreen() {
           </View>
         )}
 
-        {!user.documents.idFront && !user.documents.idBack && !user.documents.selfie && (
+        {!userProfile?.documents.idFront && !userProfile?.documents.idBack && !userProfile?.documents.selfie && (
           <View style={styles.emptyState}>
             <FileText size={48} color={theme.textSecondary} />
             <Text style={styles.emptyText}>No documents uploaded yet</Text>
@@ -901,8 +794,8 @@ export default function AdminUserProfileScreen() {
 
   const renderListingsTab = () => (
     <View style={styles.tabContent}>
-      {user.bookingHistory.length > 0 ? (
-        user.bookingHistory.map((booking) => (
+      {userProfile?.bookingHistory && userProfile.bookingHistory.length > 0 ? (
+        userProfile.bookingHistory.map((booking: UserBooking) => (
           <View key={booking.id} style={styles.bookingCard}>
             <View style={styles.bookingHeader}>
               <Image source={{ uri: booking.propertyImage }} style={styles.bookingImage} />
@@ -942,11 +835,11 @@ export default function AdminUserProfileScreen() {
 
   const renderHostingTab = () => (
     <View style={styles.tabContent}>
-      {user.isHost ? (
+      {userProfile?.isHost ? (
         <>
           {/* User's Listings */}
-          <Text style={styles.sectionTitle}>Property Listings ({user.listings.length})</Text>
-          {user.listings.map((listing) => (
+          <Text style={styles.sectionTitle}>Property Listings ({userProfile.listings.length})</Text>
+          {userProfile.listings.map((listing: UserListing) => (
             <View key={listing.id} style={styles.listingCard}>
               <View style={styles.listingHeader}>
                 <Image source={{ uri: listing.image }} style={styles.listingImage} />
@@ -980,8 +873,8 @@ export default function AdminUserProfileScreen() {
           ))}
 
           {/* Hosting History */}
-          <Text style={styles.sectionTitle}>Hosting History ({user.hostingHistory.length})</Text>
-          {user.hostingHistory.map((hosting) => (
+          <Text style={styles.sectionTitle}>Hosting History ({userProfile.hostingHistory.length})</Text>
+          {userProfile.hostingHistory.map((hosting: HostBooking) => (
             <View key={hosting.id} style={styles.hostingCard}>
               <View style={styles.hostingHeader}>
                 <Image source={{ uri: hosting.propertyImage }} style={styles.hostingImage} />
@@ -1026,6 +919,50 @@ export default function AdminUserProfileScreen() {
     </View>
   );
 
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+            <ArrowLeft size={24} color={theme.text} />
+          </TouchableOpacity>
+          <Text style={styles.title}>User Profile</Text>
+        </View>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24 }}>
+          <ActivityIndicator size="large" color={theme.text} />
+          <Text style={{ fontSize: 16, fontFamily: 'Inter-Regular', color: theme.textSecondary, marginTop: 16, textAlign: 'center' }}>
+            Loading user profile...
+          </Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (error || !userProfile) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+            <ArrowLeft size={24} color={theme.text} />
+          </TouchableOpacity>
+          <Text style={styles.title}>User Profile</Text>
+        </View>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24 }}>
+          <AlertCircle size={48} color={theme.textSecondary} />
+          <Text style={{ fontSize: 16, fontFamily: 'Inter-Regular', color: theme.textSecondary, marginTop: 16, textAlign: 'center' }}>
+            {error || 'Failed to load user profile'}
+          </Text>
+          <TouchableOpacity 
+            style={{ backgroundColor: theme.text, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 8, marginTop: 16 }}
+            onPress={fetchProfile}
+          >
+            <Text style={{ color: theme.background, fontSize: 16, fontFamily: 'Inter-SemiBold' }}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
@@ -1037,35 +974,37 @@ export default function AdminUserProfileScreen() {
 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.userHeader}>
-          {user.avatar ? (
-            <Image source={{ uri: user.avatar }} style={styles.avatar} />
+          {userProfile.avatar ? (
+            <Image source={{ uri: userProfile.avatar }} style={styles.avatar} />
           ) : (
             <View style={styles.avatar} />
           )}
-          <Text style={styles.userName}>{user.name}</Text>
-          <Text style={styles.userEmail}>{user.email}</Text>
+          <View style={{ flex: 1, marginLeft: 16 }}>
+            <Text style={styles.userName}>{userProfile.name}</Text>
+            <Text style={styles.userEmail}>{userProfile.email}</Text>
+          </View>
           
           <View style={styles.statusContainer}>
-            <View style={[styles.statusBadge, { backgroundColor: getStatusColor(user.status) }]}>
-              <Text style={styles.statusText}>{user.status.toUpperCase()}</Text>
+            <View style={[styles.statusBadge, { backgroundColor: getStatusColor(userProfile.status) }]}>
+              <Text style={styles.statusText}>{userProfile.status.toUpperCase()}</Text>
             </View>
             <View style={styles.kycBadge}>
-              {getKYCStatusIcon(user.kycStatus)}
-              <Text style={styles.kycText}>KYC: {user.kycStatus}</Text>
+              {getKYCStatusIcon(userProfile.kycStatus)}
+              <Text style={styles.kycText}>KYC: {userProfile.kycStatus}</Text>
             </View>
           </View>
 
           <View style={styles.userStats}>
             <View style={styles.statItem}>
-              <Text style={styles.statValue}>{user.totalBookings}</Text>
+              <Text style={styles.statValue}>{userProfile.totalBookings}</Text>
               <Text style={styles.statLabel}>Bookings</Text>
             </View>
             <View style={styles.statItem}>
-              <Text style={styles.statValue}>${user.totalEarnings}</Text>
+              <Text style={styles.statValue}>${userProfile.totalEarnings}</Text>
               <Text style={styles.statLabel}>Earnings</Text>
             </View>
             <View style={styles.statItem}>
-              <Text style={styles.statValue}>{user.reviews}</Text>
+              <Text style={styles.statValue}>{userProfile.reviews}</Text>
               <Text style={styles.statLabel}>Reviews</Text>
             </View>
           </View>
@@ -1110,6 +1049,13 @@ export default function AdminUserProfileScreen() {
               <Ban size={16} color="#EF4444" />
               <Text style={[styles.adminActionText, styles.suspendButtonText]}>Suspend</Text>
             </TouchableOpacity>
+            <TouchableOpacity 
+              style={[styles.adminActionButton, { backgroundColor: '#DC2626', borderColor: '#DC2626' }]}
+              onPress={handleBanUser}
+            >
+              <Ban size={16} color="#FFFFFF" />
+              <Text style={[styles.adminActionText, { color: '#FFFFFF' }]}>Ban User</Text>
+            </TouchableOpacity>
           </View>
         </View>
       </ScrollView>
@@ -1118,14 +1064,14 @@ export default function AdminUserProfileScreen() {
         visible={!!selectedImage}
         transparent
         animationType="fade"
-        onRequestClose={() => setSelectedImage(null)}
+        onRequestClose={() => setSelectedImage('')}
       >
         <View style={styles.imageModal}>
           <View style={styles.modalHeader}>
             <View />
             <TouchableOpacity 
               style={styles.modalCloseButton}
-              onPress={() => setSelectedImage(null)}
+              onPress={() => setSelectedImage('')}
             >
               <X size={24} color="#FFFFFF" />
             </TouchableOpacity>
@@ -1134,8 +1080,8 @@ export default function AdminUserProfileScreen() {
             <>
               <Image source={{ uri: selectedImage }} style={styles.fullImage} resizeMode="contain" />
               <Text style={styles.imageTitle}>
-                {selectedImage === user.documents.idFront ? `ID Front (${user.documents.idType})` :
-                 selectedImage === user.documents.idBack ? 'ID Back' :
+                {selectedImage === userProfile.documents.idFront ? `ID Front (${userProfile.documents.idType})` :
+                 selectedImage === userProfile.documents.idBack ? 'ID Back' :
                  'Selfie Verification'}
               </Text>
             </>

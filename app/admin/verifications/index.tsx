@@ -1,102 +1,20 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Image, Alert } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Image, Alert, ActivityIndicator } from 'react-native';
 import { router } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, Search, Filter, FileCheck, Clock, CircleCheck as CheckCircle, CircleAlert as AlertCircle, User, Calendar } from 'lucide-react-native';
-
-interface KYCVerification {
-  id: string;
-  userId: string;
-  userName: string;
-  userEmail: string;
-  userAvatar?: string;
-  submittedDate: string;
-  status: 'pending' | 'approved' | 'rejected';
-  idType: 'passport' | 'drivers_license' | 'national_id';
-  documents: {
-    idFront: string;
-    idBack?: string;
-    selfie: string;
-  };
-  country: string;
-  reviewedBy?: string;
-  reviewedDate?: string;
-  rejectionReason?: string;
-}
-
-const mockVerifications: KYCVerification[] = [
-  {
-    id: '1',
-    userId: '2',
-    userName: 'Sarah Chen',
-    userEmail: 'sarah@example.com',
-    userAvatar: 'https://images.pexels.com/photos/1181686/pexels-photo-1181686.jpeg?auto=compress&cs=tinysrgb&w=150',
-    submittedDate: '2024-03-15',
-    status: 'pending',
-    idType: 'drivers_license',
-    documents: {
-      idFront: 'https://images.pexels.com/photos/6801648/pexels-photo-6801648.jpeg?auto=compress&cs=tinysrgb&w=400',
-      idBack: 'https://images.pexels.com/photos/6801648/pexels-photo-6801648.jpeg?auto=compress&cs=tinysrgb&w=400',
-      selfie: 'https://images.pexels.com/photos/1181686/pexels-photo-1181686.jpeg?auto=compress&cs=tinysrgb&w=400',
-    },
-    country: 'United States',
-  },
-  {
-    id: '2',
-    userId: '4',
-    userName: 'Emma Wilson',
-    userEmail: 'emma@example.com',
-    submittedDate: '2024-03-14',
-    status: 'pending',
-    idType: 'passport',
-    documents: {
-      idFront: 'https://images.pexels.com/photos/6801648/pexels-photo-6801648.jpeg?auto=compress&cs=tinysrgb&w=400',
-      selfie: 'https://images.pexels.com/photos/1181424/pexels-photo-1181424.jpeg?auto=compress&cs=tinysrgb&w=400',
-    },
-    country: 'Canada',
-  },
-  {
-    id: '3',
-    userId: '5',
-    userName: 'David Kim',
-    userEmail: 'david@example.com',
-    submittedDate: '2024-03-10',
-    status: 'approved',
-    idType: 'national_id',
-    documents: {
-      idFront: 'https://images.pexels.com/photos/6801648/pexels-photo-6801648.jpeg?auto=compress&cs=tinysrgb&w=400',
-      idBack: 'https://images.pexels.com/photos/6801648/pexels-photo-6801648.jpeg?auto=compress&cs=tinysrgb&w=400',
-      selfie: 'https://images.pexels.com/photos/1212984/pexels-photo-1212984.jpeg?auto=compress&cs=tinysrgb&w=400',
-    },
-    country: 'South Korea',
-    reviewedBy: 'Admin',
-    reviewedDate: '2024-03-11',
-  },
-  {
-    id: '4',
-    userId: '6',
-    userName: 'Maria Garcia',
-    userEmail: 'maria@example.com',
-    submittedDate: '2024-03-08',
-    status: 'rejected',
-    idType: 'drivers_license',
-    documents: {
-      idFront: 'https://images.pexels.com/photos/6801648/pexels-photo-6801648.jpeg?auto=compress&cs=tinysrgb&w=400',
-      idBack: 'https://images.pexels.com/photos/6801648/pexels-photo-6801648.jpeg?auto=compress&cs=tinysrgb&w=400',
-      selfie: 'https://images.pexels.com/photos/1239291/pexels-photo-1239291.jpeg?auto=compress&cs=tinysrgb&w=400',
-    },
-    country: 'Mexico',
-    reviewedBy: 'Admin',
-    reviewedDate: '2024-03-09',
-    rejectionReason: 'Document image quality too low',
-  },
-];
+import { fetchKYCVerifications, approveKYCVerification, rejectKYCVerification, KYCVerification } from '@/lib/admin';
+import { useAuth } from '@/context/AuthContext';
 
 export default function AdminVerificationsScreen() {
   const { theme } = useTheme();
+  const { user } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
+  const [verifications, setVerifications] = useState<KYCVerification[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const filterOptions = [
     { id: 'all', label: 'All Verifications' },
@@ -105,7 +23,26 @@ export default function AdminVerificationsScreen() {
     { id: 'rejected', label: 'Rejected' },
   ];
 
-  const filteredVerifications = mockVerifications.filter(verification => {
+  // Fetch verifications on component mount
+  useEffect(() => {
+    fetchVerifications();
+  }, []);
+
+  const fetchVerifications = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const fetchedVerifications = await fetchKYCVerifications();
+      setVerifications(fetchedVerifications);
+    } catch (err) {
+      console.error('Error fetching verifications:', err);
+      setError('Failed to load verifications. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const filteredVerifications = verifications.filter((verification: KYCVerification) => {
     const matchesSearch = verification.userName.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          verification.userEmail.toLowerCase().includes(searchQuery.toLowerCase());
     
@@ -140,7 +77,12 @@ export default function AdminVerificationsScreen() {
     }
   };
 
-  const handleApproveVerification = (verificationId: string) => {
+  const handleApproveVerification = async (verificationId: string) => {
+    if (!user?.id) {
+      Alert.alert('Error', 'You must be logged in to approve verifications');
+      return;
+    }
+
     Alert.alert(
       'Approve Verification',
       'Are you sure you want to approve this identity verification?',
@@ -148,13 +90,26 @@ export default function AdminVerificationsScreen() {
         { text: 'Cancel', style: 'cancel' },
         { 
           text: 'Approve', 
-          onPress: () => Alert.alert('Success', 'Identity verification has been approved.')
+          onPress: async () => {
+            try {
+              await approveKYCVerification(verificationId, user.id);
+              Alert.alert('Success', 'Identity verification has been approved.');
+              fetchVerifications(); // Refresh the list
+            } catch (error) {
+              Alert.alert('Error', 'Failed to approve verification. Please try again.');
+            }
+          }
         }
       ]
     );
   };
 
   const handleRejectVerification = (verificationId: string) => {
+    if (!user?.id) {
+      Alert.alert('Error', 'You must be logged in to reject verifications');
+      return;
+    }
+
     Alert.alert(
       'Reject Verification',
       'Are you sure you want to reject this identity verification? Please provide a reason.',
@@ -163,17 +118,26 @@ export default function AdminVerificationsScreen() {
         { 
           text: 'Reject', 
           style: 'destructive',
-          onPress: () => Alert.alert('Rejected', 'Identity verification has been rejected. User will be notified.')
+          onPress: async () => {
+            try {
+              const rejectionReason = 'Document verification failed'; // TODO: Add input for custom reason
+              await rejectKYCVerification(verificationId, user.id, rejectionReason);
+              Alert.alert('Rejected', 'Identity verification has been rejected. User will be notified.');
+              fetchVerifications(); // Refresh the list
+            } catch (error) {
+              Alert.alert('Error', 'Failed to reject verification. Please try again.');
+            }
+          }
         }
       ]
     );
   };
 
   const getStats = () => {
-    const total = mockVerifications.length;
-    const pending = mockVerifications.filter(v => v.status === 'pending').length;
-    const approved = mockVerifications.filter(v => v.status === 'approved').length;
-    const rejected = mockVerifications.filter(v => v.status === 'rejected').length;
+    const total = verifications.length;
+    const pending = verifications.filter((v: KYCVerification) => v.status === 'pending').length;
+    const approved = verifications.filter((v: KYCVerification) => v.status === 'approved').length;
+    const rejected = verifications.filter((v: KYCVerification) => v.status === 'rejected').length;
     
     return { total, pending, approved, rejected };
   };
@@ -493,7 +457,23 @@ export default function AdminVerificationsScreen() {
           })}
         </ScrollView>
 
-        {filteredVerifications.length > 0 ? (
+        {loading ? (
+          <View style={styles.emptyState}>
+            <ActivityIndicator size="large" color={theme.text} />
+            <Text style={styles.emptyText}>Loading verifications...</Text>
+          </View>
+        ) : error ? (
+          <View style={styles.emptyState}>
+            <AlertCircle size={48} color={theme.textSecondary} />
+            <Text style={styles.emptyText}>{error}</Text>
+            <TouchableOpacity 
+              style={[styles.actionButton, { marginTop: 16 }]}
+              onPress={fetchVerifications}
+            >
+              <Text style={styles.actionButtonText}>Retry</Text>
+            </TouchableOpacity>
+          </View>
+        ) : filteredVerifications.length > 0 ? (
           <View style={styles.verificationsList}>
             {filteredVerifications.map((verification) => (
               <View key={verification.id} style={styles.verificationCard}>
@@ -553,7 +533,7 @@ export default function AdminVerificationsScreen() {
                     <View>
                       <Image source={{ uri: verification.documents.idBack }} style={styles.documentThumb} />
                       <Text style={styles.documentLabel}>ID Back</Text>
-                    </View>
+                  </View>
                   )}
                   <View>
                     <Image source={{ uri: verification.documents.selfie }} style={styles.documentThumb} />

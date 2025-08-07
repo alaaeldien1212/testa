@@ -1,82 +1,18 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Image } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Image, Alert, ActivityIndicator } from 'react-native';
 import { router } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, Search, Filter, User, Shield, CircleAlert as AlertCircle, CircleCheck as CheckCircle, Clock } from 'lucide-react-native';
-
-interface AdminUser {
-  id: string;
-  name: string;
-  email: string;
-  avatar?: string;
-  isHost: boolean;
-  isVerified: boolean;
-  kycStatus: 'not_started' | 'pending' | 'verified' | 'rejected';
-  joinedDate: string;
-  totalBookings: number;
-  totalEarnings: number;
-  status: 'active' | 'suspended' | 'banned';
-}
-
-const mockUsers: AdminUser[] = [
-  {
-    id: '1',
-    name: 'John Doe',
-    email: 'john@example.com',
-    avatar: 'https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=150',
-    isHost: true,
-    isVerified: true,
-    kycStatus: 'verified',
-    joinedDate: '2024-01-15',
-    totalBookings: 12,
-    totalEarnings: 2400,
-    status: 'active',
-  },
-  {
-    id: '2',
-    name: 'Sarah Chen',
-    email: 'sarah@example.com',
-    avatar: 'https://images.pexels.com/photos/1181686/pexels-photo-1181686.jpeg?auto=compress&cs=tinysrgb&w=150',
-    isHost: false,
-    isVerified: false,
-    kycStatus: 'pending',
-    joinedDate: '2024-02-20',
-    totalBookings: 3,
-    totalEarnings: 0,
-    status: 'active',
-  },
-  {
-    id: '3',
-    name: 'Mike Johnson',
-    email: 'mike@example.com',
-    avatar: 'https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=150',
-    isHost: true,
-    isVerified: true,
-    kycStatus: 'verified',
-    joinedDate: '2024-01-08',
-    totalBookings: 8,
-    totalEarnings: 1600,
-    status: 'active',
-  },
-  {
-    id: '4',
-    name: 'Emma Wilson',
-    email: 'emma@example.com',
-    isHost: false,
-    isVerified: false,
-    kycStatus: 'rejected',
-    joinedDate: '2024-03-01',
-    totalBookings: 1,
-    totalEarnings: 0,
-    status: 'suspended',
-  },
-];
+import { fetchAdminUsers, AdminUser } from '@/lib/admin';
 
 export default function AdminUsersScreen() {
   const { theme } = useTheme();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'hosts' | 'guests' | 'pending' | 'suspended'>('all');
+  const [users, setUsers] = useState<AdminUser[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const filterOptions = [
     { id: 'all', label: 'All Users' },
@@ -86,7 +22,26 @@ export default function AdminUsersScreen() {
     { id: 'suspended', label: 'Suspended' },
   ];
 
-  const filteredUsers = mockUsers.filter(user => {
+  // Fetch users on component mount
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  const fetchUsers = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const fetchedUsers = await fetchAdminUsers();
+      setUsers(fetchedUsers);
+    } catch (err) {
+      console.error('Error fetching users:', err);
+      setError('Failed to load users. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const filteredUsers = users.filter((user: AdminUser) => {
     const matchesSearch = user.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          user.email.toLowerCase().includes(searchQuery.toLowerCase());
     
@@ -349,7 +304,23 @@ export default function AdminUsersScreen() {
           })}
         </ScrollView>
 
-        {filteredUsers.length > 0 ? (
+        {loading ? (
+          <View style={styles.emptyState}>
+            <ActivityIndicator size="large" color={theme.text} />
+            <Text style={styles.emptyText}>Loading users...</Text>
+          </View>
+        ) : error ? (
+          <View style={styles.emptyState}>
+            <AlertCircle size={48} color={theme.textSecondary} />
+            <Text style={styles.emptyText}>{error}</Text>
+            <TouchableOpacity 
+              style={[styles.actionButton, { marginTop: 16 }]}
+              onPress={fetchUsers}
+            >
+              <Text style={styles.actionButtonText}>Retry</Text>
+            </TouchableOpacity>
+          </View>
+        ) : filteredUsers.length > 0 ? (
           <View style={styles.usersList}>
             {filteredUsers.map((user) => (
               <TouchableOpacity

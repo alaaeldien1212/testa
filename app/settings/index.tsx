@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert, Image } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert, Image, Platform } from 'react-native';
 import { router } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
@@ -17,6 +17,27 @@ export default function SettingsScreen() {
   const [avatar, setAvatar] = useState(user?.avatar || '');
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [isUploading, setIsUploading] = useState(false);
+  const [showPhotoOptions, setShowPhotoOptions] = useState(false);
+
+  // Debug logging
+  console.log('SettingsScreen rendered');
+  console.log('Current user:', user);
+  console.log('User ID:', user?.id);
+  console.log('Is user authenticated:', !!user?.id);
+
+  // Simple network connectivity check
+  const checkNetworkConnectivity = async (): Promise<boolean> => {
+    try {
+      const response = await fetch('https://www.google.com', { 
+        method: 'HEAD',
+        mode: 'no-cors'
+      });
+      return true;
+    } catch (error) {
+      console.log('Network connectivity check failed:', error);
+      return false;
+    }
+  };
 
   const handleSave = async () => {
     try {
@@ -46,28 +67,59 @@ export default function SettingsScreen() {
   };
 
   const handleProfilePictureUpload = () => {
-    Alert.alert(
-      'Update Profile Picture',
-      'Choose how you want to update your profile picture',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Take Photo', onPress: () => takePhoto() },
-        { text: 'Choose from Gallery', onPress: () => pickImage() },
-        { text: 'Remove Photo', onPress: () => removePhoto(), style: 'destructive' },
-      ]
-    );
+    console.log('Profile picture upload triggered');
+    console.log('Current user:', user);
+    console.log('Is user authenticated:', !!user?.id);
+    
+    if (!user?.id) {
+      Alert.alert('Error', 'You must be logged in to change your profile picture');
+      return;
+    }
+    
+    // Use custom modal for web, Alert for mobile
+    if (Platform.OS === 'web') {
+      setShowPhotoOptions(true);
+    } else {
+      Alert.alert(
+        'Update Profile Picture',
+        'Choose how you want to update your profile picture',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Take Photo', onPress: () => takePhoto() },
+          { text: 'Choose from Gallery', onPress: () => pickImage() },
+          { text: 'Remove Photo', onPress: () => removePhoto(), style: 'destructive' },
+        ]
+      );
+    }
   };
 
   const takePhoto = async () => {
+    console.log('Take photo function called');
     setIsUploading(true);
     try {
+      // Check network connectivity first
+      const isConnected = await checkNetworkConnectivity();
+      if (!isConnected) {
+        Alert.alert(
+          'No Internet Connection', 
+          'Please check your internet connection and try again.',
+          [{ text: 'OK', style: 'default' }]
+        );
+        setIsUploading(false);
+        return;
+      }
+
+      console.log('Requesting camera permissions...');
       const { status } = await ImagePicker.requestCameraPermissionsAsync();
+      console.log('Camera permission status:', status);
+      
       if (status !== 'granted') {
         Alert.alert('Permission needed', 'Camera permission is required to take photos');
         setIsUploading(false);
         return;
       }
 
+      console.log('Launching camera...');
       const result = await ImagePicker.launchCameraAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: true,
@@ -75,13 +127,18 @@ export default function SettingsScreen() {
         quality: 0.8,
       });
 
+      console.log('Camera result:', result);
       if (!result.canceled && result.assets[0]) {
         console.log('Photo captured:', result.assets[0].uri);
         
+        console.log('Starting upload to Supabase...');
         // Upload to Supabase storage
         const uploadResult = await uploadProfilePicture(result.assets[0].uri);
+        console.log('Upload result:', uploadResult);
+        
         setAvatar(uploadResult.url);
         
+        console.log('Updating profile in database...');
         // Update profile in database immediately
         await updateProfilePicture(uploadResult.url);
         
@@ -91,22 +148,47 @@ export default function SettingsScreen() {
       }
     } catch (error) {
       console.error('Error taking photo:', error);
-      Alert.alert('Error', `Failed to take photo: ${error.message || 'Please try again.'}`);
+      const errorMessage = error instanceof Error ? error.message : 'Please try again.';
+      Alert.alert(
+        'Upload Failed', 
+        `Failed to take photo: ${errorMessage}`,
+        [
+          { text: 'OK', style: 'default' },
+          { text: 'Try Again', onPress: () => takePhoto() }
+        ]
+      );
     } finally {
       setIsUploading(false);
     }
   };
 
   const pickImage = async () => {
+    console.log('Pick image function called');
     setIsUploading(true);
     try {
+      // Check network connectivity first
+      const isConnected = await checkNetworkConnectivity();
+      if (!isConnected) {
+        Alert.alert(
+          'No Internet Connection', 
+          'Please check your internet connection and try again.',
+          [{ text: 'OK', style: 'default' }]
+        );
+        setIsUploading(false);
+        return;
+      }
+
+      console.log('Requesting media library permissions...');
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      console.log('Media library permission status:', status);
+      
       if (status !== 'granted') {
         Alert.alert('Permission needed', 'Media library permission is required to select photos');
         setIsUploading(false);
         return;
       }
 
+      console.log('Launching image library...');
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: true,
@@ -114,13 +196,18 @@ export default function SettingsScreen() {
         quality: 0.8,
       });
 
+      console.log('Image library result:', result);
       if (!result.canceled && result.assets[0]) {
         console.log('Image selected:', result.assets[0].uri);
         
+        console.log('Starting upload to Supabase...');
         // Upload to Supabase storage
         const uploadResult = await uploadProfilePicture(result.assets[0].uri);
+        console.log('Upload result:', uploadResult);
+        
         setAvatar(uploadResult.url);
         
+        console.log('Updating profile in database...');
         // Update profile in database immediately
         await updateProfilePicture(uploadResult.url);
         
@@ -130,7 +217,15 @@ export default function SettingsScreen() {
       }
     } catch (error) {
       console.error('Error picking image:', error);
-      Alert.alert('Error', `Failed to select image: ${error.message || 'Please try again.'}`);
+      const errorMessage = error instanceof Error ? error.message : 'Please try again.';
+      Alert.alert(
+        'Upload Failed', 
+        `Failed to select image: ${errorMessage}`,
+        [
+          { text: 'OK', style: 'default' },
+          { text: 'Try Again', onPress: () => pickImage() }
+        ]
+      );
     } finally {
       setIsUploading(false);
     }
@@ -351,6 +446,78 @@ export default function SettingsScreen() {
     dangerButtonText: {
       color: '#EF4444',
     },
+    modalOverlay: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: 'rgba(0, 0, 0, 0.5)',
+      justifyContent: 'center',
+      alignItems: 'center',
+      zIndex: 1000,
+    },
+    modalContent: {
+      backgroundColor: theme.background,
+      borderRadius: 16,
+      padding: 24,
+      margin: 20,
+      minWidth: 300,
+      maxWidth: 400,
+      shadowColor: '#000',
+      shadowOffset: {
+        width: 0,
+        height: 2,
+      },
+      shadowOpacity: 0.25,
+      shadowRadius: 3.84,
+      elevation: 5,
+    },
+    modalTitle: {
+      fontSize: 20,
+      fontFamily: 'Inter-Bold',
+      color: theme.text,
+      marginBottom: 8,
+      textAlign: 'center',
+    },
+    modalSubtitle: {
+      fontSize: 14,
+      fontFamily: 'Inter-Regular',
+      color: theme.textSecondary,
+      marginBottom: 24,
+      textAlign: 'center',
+    },
+    modalButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: theme.text,
+      paddingVertical: 12,
+      paddingHorizontal: 16,
+      borderRadius: 8,
+      marginBottom: 12,
+    },
+    modalButtonText: {
+      color: theme.background,
+      fontSize: 16,
+      fontFamily: 'Inter-SemiBold',
+      marginLeft: 12,
+    },
+    modalButtonDanger: {
+      backgroundColor: 'transparent',
+      borderWidth: 1,
+      borderColor: '#EF4444',
+    },
+    modalButtonTextDanger: {
+      color: '#EF4444',
+    },
+    modalButtonCancel: {
+      backgroundColor: 'transparent',
+      borderWidth: 1,
+      borderColor: theme.border,
+    },
+    modalButtonTextCancel: {
+      color: theme.text,
+    },
   });
 
   return (
@@ -382,8 +549,14 @@ export default function SettingsScreen() {
           </View>
           <TouchableOpacity 
             style={styles.changePhotoButton} 
-            onPress={handleProfilePictureUpload}
+            onPress={() => {
+              console.log('Change Photo button clicked!');
+              console.log('User:', user);
+              console.log('Is uploading:', isUploading);
+              handleProfilePictureUpload();
+            }}
             disabled={isUploading}
+            activeOpacity={0.7}
           >
             <Text style={styles.changePhotoButtonText}>
               {isUploading ? 'Uploading...' : 'Change Photo'}
@@ -485,6 +658,55 @@ export default function SettingsScreen() {
           <Text style={[styles.buttonText, styles.dangerButtonText]}>Delete Account</Text>
         </TouchableOpacity>
       </ScrollView>
+      
+      {/* Custom Modal for Web Platform */}
+      {Platform.OS === 'web' && showPhotoOptions && (
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Update Profile Picture</Text>
+            <Text style={styles.modalSubtitle}>Choose how you want to update your profile picture</Text>
+            
+            <TouchableOpacity 
+              style={styles.modalButton} 
+              onPress={() => {
+                setShowPhotoOptions(false);
+                takePhoto();
+              }}
+            >
+              <Camera size={20} color={theme.background} />
+              <Text style={styles.modalButtonText}>Take Photo</Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity 
+              style={styles.modalButton} 
+              onPress={() => {
+                setShowPhotoOptions(false);
+                pickImage();
+              }}
+            >
+              <Upload size={20} color={theme.background} />
+              <Text style={styles.modalButtonText}>Choose from Gallery</Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity 
+              style={[styles.modalButton, styles.modalButtonDanger]} 
+              onPress={() => {
+                setShowPhotoOptions(false);
+                removePhoto();
+              }}
+            >
+              <Text style={[styles.modalButtonText, styles.modalButtonTextDanger]}>Remove Photo</Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity 
+              style={[styles.modalButton, styles.modalButtonCancel]} 
+              onPress={() => setShowPhotoOptions(false)}
+            >
+              <Text style={styles.modalButtonTextCancel}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
     </SafeAreaView>
   );
 }
