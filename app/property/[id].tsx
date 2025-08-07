@@ -1246,10 +1246,6 @@ export default function PropertyDetailsScreen() {
                 </View>
               </View>
               
-              <Text style={styles.calculatedHours}>
-                Total: {formatDuration()}
-              </Text>
-              
               <View style={styles.quickAddHours}>
                 <Text style={styles.quickAddTitle}>Add Extra Hours</Text>
                 <Text style={styles.quickAddDescription}>
