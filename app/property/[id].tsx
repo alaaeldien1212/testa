@@ -419,6 +419,12 @@ export default function PropertyDetailsScreen() {
       borderColor: theme.border,
       marginBottom: 24,
     },
+    hostClickableArea: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flex: 1,
+      marginRight: 16,
+    },
     hostAvatar: {
       width: 48,
       height: 48,
@@ -1073,11 +1079,16 @@ export default function PropertyDetailsScreen() {
           </View>
 
           <View style={styles.hostSection}>
-            <Image source={{ uri: property.hostAvatar }} style={styles.hostAvatar} />
-            <View style={styles.hostInfo}>
-              <Text style={styles.hostName}>Hosted by {property.hostName}</Text>
-              <Text style={styles.hostLabel}>Superhost</Text>
-            </View>
+            <TouchableOpacity 
+              style={styles.hostClickableArea}
+              onPress={() => router.push(`/host/${property.id}`)}
+            >
+              <Image source={{ uri: property.hostAvatar }} style={styles.hostAvatar} />
+              <View style={styles.hostInfo}>
+                <Text style={styles.hostName}>Hosted by {property.hostName}</Text>
+                <Text style={styles.hostLabel}>Superhost</Text>
+              </View>
+            </TouchableOpacity>
             <TouchableOpacity style={styles.contactButton} onPress={handleContactHost}>
               <MessageCircle size={16} color={theme.background} />
               <Text style={styles.contactButtonText}>Contact</Text>
