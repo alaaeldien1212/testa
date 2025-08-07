@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet, Dimensions } from 'react-native';
 import { router } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
-import { Heart, Star } from 'lucide-react-native';
+import { Heart, Star, User } from 'lucide-react-native';
 import { Property } from '@/types';
 
 const { width } = Dimensions.get('window');
@@ -15,6 +15,12 @@ interface PropertyCardProps {
 export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
   const { theme } = useTheme();
   const [isFavorite, setIsFavorite] = useState(false);
+
+  const handleHostPress = (e: any) => {
+    e.stopPropagation();
+    // Navigate to host profile - we'll use a mock host ID for now
+    router.push(`/host/host-${property.id}`);
+  };
 
   const handlePress = () => {
     router.push(`/property/${property.id}`);
@@ -92,6 +98,23 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       fontFamily: 'Inter-Regular',
       color: theme.textSecondary,
     },
+    hostSection: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 8,
+    },
+    hostAvatar: {
+      width: 20,
+      height: 20,
+      borderRadius: 10,
+      backgroundColor: theme.border,
+      marginRight: 6,
+    },
+    hostName: {
+      fontSize: 12,
+      fontFamily: 'Inter-SemiBold',
+      color: theme.text,
+    },
   });
 
   return (
@@ -115,6 +138,17 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
         <Text style={styles.description} numberOfLines={2}>
           {property.description}
         </Text>
+        
+        <TouchableOpacity style={styles.hostSection} onPress={handleHostPress}>
+          {property.hostAvatar ? (
+            <Image source={{ uri: property.hostAvatar }} style={styles.hostAvatar} />
+          ) : (
+            <View style={styles.hostAvatar}>
+              <User size={10} color={theme.textSecondary} />
+            </View>
+          )}
+          <Text style={styles.hostName}>by {property.hostName}</Text>
+        </TouchableOpacity>
         
         <View style={styles.ratingContainer}>
           <Star size={12} color={theme.text} fill={theme.text} />
