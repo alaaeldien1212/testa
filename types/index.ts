@@ -15,7 +15,7 @@ export interface Property {
   images: string[];
   amenities: string[];
   hostName: string;
-  hostAvatar: string;
+  hostAvatar?: string;
   isAvailable: boolean;
   houseRules: {
     checkIn: string;

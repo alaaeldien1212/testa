@@ -8,8 +8,7 @@ import { HeaderComponent } from '@/components/HeaderComponent';
 import { SearchBar } from '@/components/SearchBar';
 import { CategoryTabs } from '@/components/CategoryTabs';
 import { PropertyCard } from '@/components/PropertyCard';
-import { fetchActiveProperties, debugListings, approveTestListing } from '@/lib/admin';
-import { Property } from '@/types';
+import { fetchActiveProperties, debugListings, approveTestListing, Property } from '@/lib/admin';
 
 export default function HomeScreen() {
   const { theme } = useTheme();
@@ -31,7 +30,7 @@ export default function HomeScreen() {
       await debugListings();
       
       const data = await fetchActiveProperties();
-      // Transform the data to match the Property interface from types
+      // Transform the data to match the Property interface
       const transformedData: Property[] = data.map(property => ({
         ...property,
         hostAvatar: property.hostAvatar || ''
