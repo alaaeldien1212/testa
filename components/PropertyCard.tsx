@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet, Dimensions } from 'react-native';
 import { router } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
+import { useAuth } from '@/context/AuthContext';
 import { Heart, Star, User } from 'lucide-react-native';
 import { Property } from '@/types';
+import { addToFavorites, removeFromFavorites, isListingFavorited } from '@/lib/favorites';
 
 const { width } = Dimensions.get('window');
 const cardWidth = (width - 64) / 2;
@@ -14,7 +16,54 @@ interface PropertyCardProps {
 
 export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
   const { theme } = useTheme();
+  const { user } = useAuth();
   const [isFavorite, setIsFavorite] = useState(false);
+  const [favoriteLoading, setFavoriteLoading] = useState(false);
+
+  useEffect(() => {
+    if (user?.id) {
+      checkFavoriteStatus();
+    }
+  }, [user?.id, property.id]);
+
+  const checkFavoriteStatus = async () => {
+    if (!user?.id) return;
+    
+    try {
+      const favorited = await isListingFavorited(user.id, property.id);
+      setIsFavorite(favorited);
+    } catch (error) {
+      console.error('Error checking favorite status:', error);
+    }
+  };
+
+  const handleFavoriteToggle = async (e: any) => {
+    e.stopPropagation();
+    
+    if (!user?.id) {
+      Alert.alert('Login Required', 'Please log in to save favorites');
+      return;
+    }
+
+    if (favoriteLoading) return;
+    
+    setFavoriteLoading(true);
+    
+    try {
+      if (isFavorite) {
+        await removeFromFavorites(user.id, property.id);
+        setIsFavorite(false);
+      } else {
+        await addToFavorites(user.id, property.id);
+        setIsFavorite(true);
+      }
+    } catch (error) {
+      console.error('Error toggling favorite:', error);
+      Alert.alert('Error', 'Failed to update favorites. Please try again.');
+    } finally {
+      setFavoriteLoading(false);
+    }
+  };
 
   const handleHostPress = (e: any) => {
     e.stopPropagation();
@@ -123,12 +172,13 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
         <Image source={{ uri: property.image }} style={styles.image} />
         <TouchableOpacity 
           style={styles.favoriteButton}
-          onPress={() => setIsFavorite(!isFavorite)}
+          onPress={handleFavoriteToggle}
+          disabled={favoriteLoading}
         >
           <Heart 
             size={16} 
-            color={isFavorite ? '#FF0000' : '#FFFFFF'} 
-            fill={isFavorite ? '#FF0000' : 'transparent'}
+            color={isFavorite ? '#EF4444' : '#FFFFFF'} 
+            fill={isFavorite ? '#EF4444' : 'transparent'}
           />
         </TouchableOpacity>
       </View>
