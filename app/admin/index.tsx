@@ -81,6 +81,14 @@ export default function AdminDashboardScreen() {
       count: '98.2%',
     },
     {
+      id: 'notifications',
+      title: 'Push Notifications',
+      description: 'Send custom notifications to all users',
+      icon: Bell,
+      route: '/admin/notifications',
+      count: '',
+    },
+    {
       id: 'settings',
       title: 'Platform Settings',
       description: 'Configure platform rules and policies',
