@@ -869,3 +869,523 @@ export const fetchKYCVerificationDetail = async (verificationId: string): Promis
     throw error;
   }
 }; 
+
+export interface Property {
+  id: string;
+  name: string;
+  location: string;
+  description: string;
+  price: number;
+  hourlyPricing: {
+    fourHours: number;
+    sixHours: number;
+    twelveHours: number;
+  };
+  rating: number;
+  reviews: number;
+  image: string;
+  images: string[];
+  amenities: string[];
+  hostName: string;
+  hostAvatar?: string;
+  isAvailable: boolean;
+  houseRules: {
+    checkIn: string;
+    checkOut: string;
+    maxGuests: number;
+    smokingAllowed: boolean;
+    petsAllowed: boolean;
+    partiesAllowed: boolean;
+    quietHours: string;
+    additionalRules: string[];
+  };
+}
+
+/**
+ * Fetch all active/approved properties for home page and search
+ */
+export const fetchActiveProperties = async (): Promise<Property[]> => {
+  try {
+    console.log('Fetching active properties...');
+    
+    const { data: listings, error } = await supabase
+      .from('listings')
+      .select('*, profiles!listings_user_id_fkey(name, avatar_url)')
+      .eq('status', 'active')
+      .order('created_at', { ascending: false });
+
+    console.log('Raw listings data:', listings);
+    console.log('Error if any:', error);
+
+    if (error) {
+      console.error('Error fetching properties:', error);
+      throw error;
+    }
+
+    console.log('Found listings:', listings?.length || 0);
+
+    // Transform listings to Property format
+    const properties: Property[] = listings.map(listing => ({
+      id: listing.id,
+      name: listing.title,
+      location: listing.location,
+      description: listing.description,
+      price: parseFloat(listing.price_per_night) || 0,
+      hourlyPricing: listing.hourly_pricing || {
+        fourHours: 0,
+        sixHours: 0,
+        twelveHours: 0
+      },
+      rating: parseFloat(listing.rating) || 0,
+      reviews: listing.review_count || 0,
+      image: listing.images && listing.images.length > 0 ? listing.images[0] : '',
+      images: listing.images || [],
+      amenities: listing.amenities || [],
+      hostName: listing.profiles?.name || 'Unknown Host',
+      hostAvatar: listing.profiles?.avatar_url,
+      isAvailable: listing.status === 'active',
+      houseRules: {
+        checkIn: listing.house_rules?.checkIn || '3:00 PM',
+        checkOut: listing.house_rules?.checkOut || '11:00 AM',
+        maxGuests: listing.max_guests || 2,
+        smokingAllowed: listing.house_rules?.smokingAllowed || false,
+        petsAllowed: listing.house_rules?.petsAllowed || false,
+        partiesAllowed: listing.house_rules?.partiesAllowed || false,
+        quietHours: listing.house_rules?.quietHours || '10:00 PM - 8:00 AM',
+        additionalRules: listing.house_rules?.additionalRules || []
+      }
+    }));
+
+    console.log('Transformed properties:', properties);
+    return properties;
+  } catch (error) {
+    console.error('Error in fetchActiveProperties:', error);
+    throw error;
+  }
+};
+
+/**
+ * Search properties with filters
+ */
+export const searchProperties = async (filters: {
+  location?: string;
+  checkIn?: string;
+  checkOut?: string;
+  guests?: number;
+  minPrice?: number;
+  maxPrice?: number;
+  amenities?: string[];
+}): Promise<Property[]> => {
+  try {
+    let query = supabase
+      .from('listings')
+      .select('*, profiles!listings_user_id_fkey(name, avatar_url)')
+      .eq('status', 'active');
+
+    // Apply filters
+    if (filters.location) {
+      query = query.ilike('location', `%${filters.location}%`);
+    }
+
+    if (filters.minPrice !== undefined) {
+      query = query.gte('price_per_night', filters.minPrice);
+    }
+
+    if (filters.maxPrice !== undefined) {
+      query = query.lte('price_per_night', filters.maxPrice);
+    }
+
+    if (filters.guests) {
+      query = query.gte('max_guests', filters.guests);
+    }
+
+    if (filters.amenities && filters.amenities.length > 0) {
+      // Filter by amenities (if any of the required amenities are in the listing's amenities)
+      query = query.overlaps('amenities', filters.amenities);
+    }
+
+    const { data: listings, error } = await query.order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('Error searching properties:', error);
+      throw error;
+    }
+
+    // Transform listings to Property format (same as fetchActiveProperties)
+    const properties: Property[] = listings.map(listing => ({
+      id: listing.id,
+      name: listing.title,
+      location: listing.location,
+      description: listing.description,
+      price: parseFloat(listing.price_per_night) || 0,
+      hourlyPricing: listing.hourly_pricing || {
+        fourHours: 0,
+        sixHours: 0,
+        twelveHours: 0
+      },
+      rating: parseFloat(listing.rating) || 0,
+      reviews: listing.review_count || 0,
+      image: listing.images && listing.images.length > 0 ? listing.images[0] : '',
+      images: listing.images || [],
+      amenities: listing.amenities || [],
+      hostName: listing.profiles?.name || 'Unknown Host',
+      hostAvatar: listing.profiles?.avatar_url,
+      isAvailable: listing.status === 'active',
+      houseRules: {
+        checkIn: listing.house_rules?.checkIn || '3:00 PM',
+        checkOut: listing.house_rules?.checkOut || '11:00 AM',
+        maxGuests: listing.max_guests || 2,
+        smokingAllowed: listing.house_rules?.smokingAllowed || false,
+        petsAllowed: listing.house_rules?.petsAllowed || false,
+        partiesAllowed: listing.house_rules?.partiesAllowed || false,
+        quietHours: listing.house_rules?.quietHours || '10:00 PM - 8:00 AM',
+        additionalRules: listing.house_rules?.additionalRules || []
+      }
+    }));
+
+    return properties;
+  } catch (error) {
+    console.error('Error in searchProperties:', error);
+    throw error;
+  }
+}; 
+
+export interface AdminListing {
+  id: string;
+  hostId: string;
+  hostName: string;
+  hostAvatar?: string;
+  propertyName: string;
+  location: string;
+  price: number;
+  propertyType: string;
+  bedrooms: number;
+  bathrooms: number;
+  maxGuests: number;
+  images: string[];
+  description: string;
+  amenities: string[];
+  status: 'pending' | 'approved' | 'rejected' | 'suspended' | 'active' | 'inactive';
+  submittedDate: string;
+  reviewedDate?: string;
+  reviewedBy?: string;
+  rejectionReason?: string;
+}
+
+/**
+ * Fetch all listings for admin panel
+ */
+export const fetchAdminListings = async (): Promise<AdminListing[]> => {
+  try {
+    console.log('Fetching admin listings...');
+    
+    const { data: listings, error } = await supabase
+      .from('listings')
+      .select('*, profiles!listings_user_id_fkey(name, avatar_url)')
+      .order('created_at', { ascending: false });
+
+    console.log('Raw admin listings data:', listings);
+    console.log('Error if any:', error);
+
+    if (error) {
+      console.error('Error fetching listings:', error);
+      throw error;
+    }
+
+    console.log('Found admin listings:', listings?.length || 0);
+
+    // Transform listings to AdminListing format
+    const adminListings: AdminListing[] = listings.map(listing => ({
+      id: listing.id,
+      hostId: listing.user_id,
+      hostName: listing.profiles?.name || 'Unknown Host',
+      hostAvatar: listing.profiles?.avatar_url,
+      propertyName: listing.title,
+      location: listing.location,
+      price: parseFloat(listing.price_per_night) || 0,
+      propertyType: listing.property_type || 'apartment',
+      bedrooms: listing.bedrooms || 1,
+      bathrooms: listing.bathrooms || 1,
+      maxGuests: listing.max_guests || 2,
+      images: listing.images || [],
+      description: listing.description,
+      amenities: listing.amenities || [],
+      status: listing.status,
+      submittedDate: new Date(listing.created_at).toISOString().split('T')[0],
+      reviewedDate: listing.updated_at ? new Date(listing.updated_at).toISOString().split('T')[0] : undefined,
+      reviewedBy: listing.reviewed_by,
+      rejectionReason: listing.rejection_reason,
+    }));
+
+    console.log('Transformed admin listings:', adminListings);
+    return adminListings;
+  } catch (error) {
+    console.error('Error in fetchAdminListings:', error);
+    throw error;
+  }
+};
+
+/**
+ * Approve a listing
+ */
+export const approveListing = async (listingId: string, adminUserId: string): Promise<void> => {
+  try {
+    const { error } = await supabase
+      .from('listings')
+      .update({
+        status: 'active',
+        reviewed_by: adminUserId,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', listingId);
+
+    if (error) {
+      console.error('Error approving listing:', error);
+      throw error;
+    }
+  } catch (error) {
+    console.error('Error in approveListing:', error);
+    throw error;
+  }
+};
+
+/**
+ * Reject a listing
+ */
+export const rejectListing = async (
+  listingId: string, 
+  adminUserId: string, 
+  rejectionReason: string
+): Promise<void> => {
+  try {
+    const { error } = await supabase
+      .from('listings')
+      .update({
+        status: 'rejected',
+        reviewed_by: adminUserId,
+        rejection_reason: rejectionReason,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', listingId);
+
+    if (error) {
+      console.error('Error rejecting listing:', error);
+      throw error;
+    }
+  } catch (error) {
+    console.error('Error in rejectListing:', error);
+    throw error;
+  }
+};
+
+/**
+ * Suspend a listing
+ */
+export const suspendListing = async (listingId: string, adminUserId: string): Promise<void> => {
+  try {
+    const { error } = await supabase
+      .from('listings')
+      .update({
+        status: 'suspended',
+        reviewed_by: adminUserId,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', listingId);
+
+    if (error) {
+      console.error('Error suspending listing:', error);
+      throw error;
+    }
+  } catch (error) {
+    console.error('Error in suspendListing:', error);
+    throw error;
+  }
+}; 
+
+/**
+ * Approve a listing for testing
+ */
+export const approveTestListing = async (listingId: string) => {
+  try {
+    const { error } = await supabase
+      .from('listings')
+      .update({ status: 'active' })
+      .eq('id', listingId);
+
+    if (error) {
+      console.error('Error approving listing:', error);
+      throw error;
+    }
+
+    console.log('Listing approved successfully');
+  } catch (error) {
+    console.error('Error in approveTestListing:', error);
+    throw error;
+  }
+};
+
+/**
+ * Create a test listing for debugging
+ */
+export const createTestListing = async (userId: string) => {
+  try {
+    const testListing = {
+      user_id: userId,
+      title: 'Test Property - Beautiful Apartment',
+      description: 'This is a test property created for debugging purposes. It features modern amenities and a great location.',
+      location: 'Test City, Test Country',
+      price_per_night: 150.00,
+      hourly_pricing: {
+        fourHours: 50,
+        sixHours: 75,
+        twelveHours: 120
+      },
+      images: ['https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=400'],
+      amenities: ['WiFi', 'Kitchen', 'Parking', 'Air Conditioning'],
+      property_type: 'apartment',
+      bedrooms: 2,
+      bathrooms: 1,
+      max_guests: 4,
+      house_rules: {
+        checkIn: '3:00 PM',
+        checkOut: '11:00 AM',
+        maxGuests: 4,
+        smokingAllowed: false,
+        petsAllowed: true,
+        partiesAllowed: false,
+        quietHours: '10:00 PM - 8:00 AM',
+        additionalRules: ['No smoking', 'Quiet hours must be respected']
+      },
+      status: 'pending'
+    };
+
+    const { data, error } = await supabase
+      .from('listings')
+      .insert([testListing])
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error creating test listing:', error);
+      throw error;
+    }
+
+    console.log('Test listing created successfully:', data);
+    return data;
+  } catch (error) {
+    console.error('Error in createTestListing:', error);
+    throw error;
+  }
+};
+
+/**
+ * Create a new listing from host submission
+ */
+export const createListing = async (listingData: {
+  userId: string;
+  title: string;
+  description: string;
+  location: string;
+  pricePerNight: number;
+  hourlyPricing?: {
+    fourHours?: number;
+    sixHours?: number;
+    twelveHours?: number;
+  };
+  images: string[];
+  amenities: string[];
+  propertyType: string;
+  bedrooms: number;
+  bathrooms: number;
+  maxGuests: number;
+  checkInTime: string;
+  checkOutTime: string;
+  minimumStay?: number;
+  maximumStay?: number;
+  instantBook?: boolean;
+}) => {
+  try {
+    const listing = {
+      user_id: listingData.userId,
+      title: listingData.title,
+      description: listingData.description,
+      location: listingData.location,
+      price_per_night: listingData.pricePerNight,
+      hourly_pricing: listingData.hourlyPricing || null,
+      images: listingData.images,
+      amenities: listingData.amenities,
+      property_type: listingData.propertyType,
+      bedrooms: listingData.bedrooms,
+      bathrooms: listingData.bathrooms,
+      max_guests: listingData.maxGuests,
+      house_rules: {
+        checkIn: listingData.checkInTime,
+        checkOut: listingData.checkOutTime,
+        maxGuests: listingData.maxGuests,
+        minimumStay: listingData.minimumStay || 1,
+        maximumStay: listingData.maximumStay || 30,
+        instantBook: listingData.instantBook || false
+      },
+      status: 'pending'
+    };
+
+    const { data, error } = await supabase
+      .from('listings')
+      .insert([listing])
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error creating listing:', error);
+      throw error;
+    }
+
+    console.log('Listing created successfully:', data);
+    return data;
+  } catch (error) {
+    console.error('Error in createListing:', error);
+    throw error;
+  }
+};
+
+/**
+ * Debug function to check all listings in database
+ */
+export const debugListings = async () => {
+  try {
+    const { data: listings, error } = await supabase
+      .from('listings')
+      .select('*, profiles!listings_user_id_fkey(name, avatar_url)')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('Error fetching all listings:', error);
+      return;
+    }
+
+    console.log('All listings in database:', listings);
+    console.log('Total listings:', listings?.length || 0);
+    
+    if (listings && listings.length > 0) {
+      const statusCounts = listings.reduce((acc, listing) => {
+        acc[listing.status] = (acc[listing.status] || 0) + 1;
+        return acc;
+      }, {} as Record<string, number>);
+      
+      console.log('Status counts:', statusCounts);
+      
+      // Log each listing with its status
+      listings.forEach((listing, index) => {
+        console.log(`Listing ${index + 1}:`, {
+          id: listing.id,
+          title: listing.title,
+          status: listing.status,
+          user_id: listing.user_id,
+          profiles: listing.profiles
+        });
+      });
+    }
+  } catch (error) {
+    console.error('Error in debugListings:', error);
+  }
+}; 

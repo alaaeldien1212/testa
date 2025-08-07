@@ -1,11 +1,9 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useTheme } from '@/context/ThemeContext';
-import { Property } from '@/types';
-import { mockProperties } from '@/data/mockData';
 
 interface SearchFiltersProps {
-  onFiltersChange: (properties: Property[]) => void;
+  onFiltersChange: (filters: any) => void;
 }
 
 const priceRanges = [
@@ -16,9 +14,23 @@ const priceRanges = [
   { label: '$201+', min: 201, max: 10000 },
 ];
 
+const commonAmenities = [
+  'WiFi',
+  'Kitchen',
+  'Parking',
+  'Air Conditioning',
+  'Pool',
+  'Gym',
+  'Pet Friendly',
+  'Balcony',
+  'Fireplace',
+  'Hot Tub'
+];
+
 export const SearchFilters: React.FC<SearchFiltersProps> = ({ onFiltersChange }) => {
   const { theme } = useTheme();
   const [selectedPriceRange, setSelectedPriceRange] = useState(priceRanges[0]);
+  const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
 
   const styles = StyleSheet.create({
     container: {
@@ -61,11 +73,27 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({ onFiltersChange })
   const handlePriceFilter = (priceRange: typeof priceRanges[0]) => {
     setSelectedPriceRange(priceRange);
     
-    const filtered = mockProperties.filter(property => 
-      property.price >= priceRange.min && property.price <= priceRange.max
-    );
+    const filters = {
+      priceRange,
+      amenities: selectedAmenities
+    };
     
-    onFiltersChange(filtered);
+    onFiltersChange(filters);
+  };
+
+  const handleAmenityFilter = (amenity: string) => {
+    const newSelectedAmenities = selectedAmenities.includes(amenity)
+      ? selectedAmenities.filter(a => a !== amenity)
+      : [...selectedAmenities, amenity];
+    
+    setSelectedAmenities(newSelectedAmenities);
+    
+    const filters = {
+      priceRange: selectedPriceRange,
+      amenities: newSelectedAmenities
+    };
+    
+    onFiltersChange(filters);
   };
 
   return (
@@ -83,6 +111,25 @@ export const SearchFilters: React.FC<SearchFiltersProps> = ({ onFiltersChange })
             >
               <Text style={[styles.filterText, isActive && styles.filterTextActive]}>
                 {range.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      <Text style={styles.sectionTitle}>Amenities</Text>
+      <View style={styles.filtersRow}>
+        {commonAmenities.map((amenity) => {
+          const isActive = selectedAmenities.includes(amenity);
+          
+          return (
+            <TouchableOpacity
+              key={amenity}
+              style={[styles.filterChip, isActive && styles.filterChipActive]}
+              onPress={() => handleAmenityFilter(amenity)}
+            >
+              <Text style={[styles.filterText, isActive && styles.filterTextActive]}>
+                {amenity}
               </Text>
             </TouchableOpacity>
           );

@@ -115,7 +115,7 @@ export default function AdminKYCVerificationDetailScreen() {
           onPress: async () => {
             try {
               await approveKYCVerification(verification.id, adminUser.id);
-              Alert.alert('Success', 'Identity verification has been approved.');
+            Alert.alert('Success', 'Identity verification has been approved.');
               fetchVerification(); // Refresh the data
             } catch (error) {
               Alert.alert('Error', 'Failed to approve verification. Please try again.');
@@ -161,7 +161,7 @@ export default function AdminKYCVerificationDetailScreen() {
 
     try {
       await rejectKYCVerification(verification.id, adminUser.id, reason);
-      Alert.alert('Rejected', 'Identity verification has been rejected. User will be notified.');
+    Alert.alert('Rejected', 'Identity verification has been rejected. User will be notified.');
       fetchVerification(); // Refresh the data
     } catch (error) {
       Alert.alert('Error', 'Failed to reject verification. Please try again.');
@@ -667,15 +667,15 @@ export default function AdminKYCVerificationDetailScreen() {
     console.log('Full verification object:', verification);
     
     return (
-      <View style={styles.tabContent}>
-        <View style={styles.documentsGrid}>
+    <View style={styles.tabContent}>
+      <View style={styles.documentsGrid}>
           {hasIdFront && (
-            <View style={styles.documentCard}>
-              <View style={styles.documentHeader}>
-                <Text style={styles.documentTitle}>ID Front ({getIdTypeLabel(verification.idType)})</Text>
-                {getStatusIcon(verification.status)}
-              </View>
-              <TouchableOpacity onPress={() => handleViewDocument(verification.documents.idFront)}>
+        <View style={styles.documentCard}>
+          <View style={styles.documentHeader}>
+            <Text style={styles.documentTitle}>ID Front ({getIdTypeLabel(verification.idType)})</Text>
+            {getStatusIcon(verification.status)}
+          </View>
+          <TouchableOpacity onPress={() => handleViewDocument(verification.documents.idFront)}>
                 <Image 
                   source={{ uri: verification.documents.idFront }} 
                   style={styles.documentImage}
@@ -683,47 +683,47 @@ export default function AdminKYCVerificationDetailScreen() {
                   onError={(error) => console.log('Image loading error for ID Front:', error)}
                   onLoad={() => console.log('Image loaded successfully for ID Front')}
                 />
-              </TouchableOpacity>
-              <TouchableOpacity 
-                style={styles.viewFullButton}
-                onPress={() => handleViewDocument(verification.documents.idFront)}
-              >
-                <ZoomIn size={16} color={theme.text} />
-                <Text style={styles.viewFullButtonText}>View Full Size</Text>
-              </TouchableOpacity>
-            </View>
+          </TouchableOpacity>
+          <TouchableOpacity 
+            style={styles.viewFullButton}
+            onPress={() => handleViewDocument(verification.documents.idFront)}
+          >
+            <ZoomIn size={16} color={theme.text} />
+            <Text style={styles.viewFullButtonText}>View Full Size</Text>
+          </TouchableOpacity>
+        </View>
           )}
 
           {hasIdBack && (
-            <View style={styles.documentCard}>
-              <View style={styles.documentHeader}>
-                <Text style={styles.documentTitle}>ID Back</Text>
-                {getStatusIcon(verification.status)}
-              </View>
-              <TouchableOpacity onPress={() => handleViewDocument(verification.documents.idBack!)}>
+          <View style={styles.documentCard}>
+            <View style={styles.documentHeader}>
+              <Text style={styles.documentTitle}>ID Back</Text>
+              {getStatusIcon(verification.status)}
+            </View>
+            <TouchableOpacity onPress={() => handleViewDocument(verification.documents.idBack!)}>
                 <Image 
                   source={{ uri: verification.documents.idBack }} 
                   style={styles.documentImage}
                   resizeMode="contain"
                 />
-              </TouchableOpacity>
-              <TouchableOpacity 
-                style={styles.viewFullButton}
-                onPress={() => handleViewDocument(verification.documents.idBack!)}
-              >
-                <ZoomIn size={16} color={theme.text} />
-                <Text style={styles.viewFullButtonText}>View Full Size</Text>
-              </TouchableOpacity>
-            </View>
-          )}
+            </TouchableOpacity>
+            <TouchableOpacity 
+              style={styles.viewFullButton}
+              onPress={() => handleViewDocument(verification.documents.idBack!)}
+            >
+              <ZoomIn size={16} color={theme.text} />
+              <Text style={styles.viewFullButtonText}>View Full Size</Text>
+            </TouchableOpacity>
+          </View>
+        )}
 
           {hasSelfie && (
-            <View style={styles.documentCard}>
-              <View style={styles.documentHeader}>
-                <Text style={styles.documentTitle}>Selfie Verification</Text>
-                {getStatusIcon(verification.status)}
-              </View>
-              <TouchableOpacity onPress={() => handleViewDocument(verification.documents.selfie)}>
+        <View style={styles.documentCard}>
+          <View style={styles.documentHeader}>
+            <Text style={styles.documentTitle}>Selfie Verification</Text>
+            {getStatusIcon(verification.status)}
+          </View>
+          <TouchableOpacity onPress={() => handleViewDocument(verification.documents.selfie)}>
                 <Image 
                   source={{ uri: verification.documents.selfie }} 
                   style={styles.documentImage}
@@ -731,15 +731,15 @@ export default function AdminKYCVerificationDetailScreen() {
                   onError={(error) => console.log('Image loading error for Selfie:', error)}
                   onLoad={() => console.log('Image loaded successfully for Selfie')}
                 />
-              </TouchableOpacity>
-              <TouchableOpacity 
-                style={styles.viewFullButton}
-                onPress={() => handleViewDocument(verification.documents.selfie)}
-              >
-                <ZoomIn size={16} color={theme.text} />
-                <Text style={styles.viewFullButtonText}>View Full Size</Text>
-              </TouchableOpacity>
-            </View>
+          </TouchableOpacity>
+          <TouchableOpacity 
+            style={styles.viewFullButton}
+            onPress={() => handleViewDocument(verification.documents.selfie)}
+          >
+            <ZoomIn size={16} color={theme.text} />
+            <Text style={styles.viewFullButtonText}>View Full Size</Text>
+          </TouchableOpacity>
+        </View>
           )}
           
           {!hasIdFront && !hasIdBack && !hasSelfie && (
@@ -747,9 +747,9 @@ export default function AdminKYCVerificationDetailScreen() {
               <Text style={{ color: theme.text, fontSize: 16, textAlign: 'center' }}>No documents uploaded</Text>
             </View>
           )}
-        </View>
       </View>
-    );
+    </View>
+  );
   };
 
   const renderVerificationTab = () => (

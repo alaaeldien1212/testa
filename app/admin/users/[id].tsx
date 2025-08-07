@@ -741,14 +741,14 @@ export default function AdminUserProfileScreen() {
     });
     
     return (
-      <View style={styles.tabContent}>
-        <View style={styles.documentsGrid}>
+    <View style={styles.tabContent}>
+      <View style={styles.documentsGrid}>
           {hasIdFront && (
-            <View style={styles.documentCard}>
-              <View style={styles.documentHeader}>
+          <View style={styles.documentCard}>
+            <View style={styles.documentHeader}>
                 <Text style={styles.documentTitle}>ID Front ({userProfile.documents.idType || 'Unknown'})</Text>
                 {getKYCStatusIcon(userProfile.kycStatus)}
-              </View>
+            </View>
               <TouchableOpacity onPress={() => setSelectedImage(userProfile.documents.idFront!)}>
                 <Image 
                   source={{ uri: userProfile.documents.idFront }} 
@@ -757,23 +757,23 @@ export default function AdminUserProfileScreen() {
                   onError={(error) => console.log('Image loading error for ID Front:', error)}
                   onLoad={() => console.log('Image loaded successfully for ID Front')}
                 />
-              </TouchableOpacity>
-              <TouchableOpacity 
-                style={styles.viewFullButton}
+            </TouchableOpacity>
+            <TouchableOpacity 
+              style={styles.viewFullButton}
                 onPress={() => setSelectedImage(userProfile.documents.idFront!)}
-              >
-                <ZoomIn size={16} color={theme.text} />
-                <Text style={styles.viewFullButtonText}>View Full Size</Text>
-              </TouchableOpacity>
-            </View>
-          )}
+            >
+              <ZoomIn size={16} color={theme.text} />
+              <Text style={styles.viewFullButtonText}>View Full Size</Text>
+            </TouchableOpacity>
+          </View>
+        )}
 
           {hasIdBack && (
-            <View style={styles.documentCard}>
-              <View style={styles.documentHeader}>
-                <Text style={styles.documentTitle}>ID Back</Text>
+          <View style={styles.documentCard}>
+            <View style={styles.documentHeader}>
+              <Text style={styles.documentTitle}>ID Back</Text>
                 {getKYCStatusIcon(userProfile.kycStatus)}
-              </View>
+            </View>
               <TouchableOpacity onPress={() => setSelectedImage(userProfile.documents.idBack!)}>
                 <Image 
                   source={{ uri: userProfile.documents.idBack }} 
@@ -782,23 +782,23 @@ export default function AdminUserProfileScreen() {
                   onError={(error) => console.log('Image loading error for ID Back:', error)}
                   onLoad={() => console.log('Image loaded successfully for ID Back')}
                 />
-              </TouchableOpacity>
-              <TouchableOpacity 
-                style={styles.viewFullButton}
+            </TouchableOpacity>
+            <TouchableOpacity 
+              style={styles.viewFullButton}
                 onPress={() => setSelectedImage(userProfile.documents.idBack!)}
-              >
-                <ZoomIn size={16} color={theme.text} />
-                <Text style={styles.viewFullButtonText}>View Full Size</Text>
-              </TouchableOpacity>
-            </View>
-          )}
+            >
+              <ZoomIn size={16} color={theme.text} />
+              <Text style={styles.viewFullButtonText}>View Full Size</Text>
+            </TouchableOpacity>
+          </View>
+        )}
 
           {hasSelfie && (
-            <View style={styles.documentCard}>
-              <View style={styles.documentHeader}>
-                <Text style={styles.documentTitle}>Selfie Verification</Text>
+          <View style={styles.documentCard}>
+            <View style={styles.documentHeader}>
+              <Text style={styles.documentTitle}>Selfie Verification</Text>
                 {getKYCStatusIcon(userProfile.kycStatus)}
-              </View>
+            </View>
               <TouchableOpacity onPress={() => setSelectedImage(userProfile.documents.selfie!)}>
                 <Image 
                   source={{ uri: userProfile.documents.selfie }} 
@@ -807,28 +807,28 @@ export default function AdminUserProfileScreen() {
                   onError={(error) => console.log('Image loading error for Selfie:', error)}
                   onLoad={() => console.log('Image loaded successfully for Selfie')}
                 />
-              </TouchableOpacity>
-              <TouchableOpacity 
-                style={styles.viewFullButton}
+            </TouchableOpacity>
+            <TouchableOpacity 
+              style={styles.viewFullButton}
                 onPress={() => setSelectedImage(userProfile.documents.selfie!)}
-              >
-                <ZoomIn size={16} color={theme.text} />
-                <Text style={styles.viewFullButtonText}>View Full Size</Text>
-              </TouchableOpacity>
-            </View>
-          )}
+            >
+              <ZoomIn size={16} color={theme.text} />
+              <Text style={styles.viewFullButtonText}>View Full Size</Text>
+            </TouchableOpacity>
+          </View>
+        )}
 
           {!hasIdFront && !hasIdBack && !hasSelfie && (
             <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 }}>
-              <FileText size={48} color={theme.textSecondary} />
+            <FileText size={48} color={theme.textSecondary} />
               <Text style={{ color: theme.text, fontSize: 16, textAlign: 'center', marginTop: 10 }}>
                 No documents uploaded yet
               </Text>
-            </View>
-          )}
-        </View>
+          </View>
+        )}
       </View>
-    );
+    </View>
+  );
   };
 
   const renderListingsTab = () => (

@@ -1,17 +1,21 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { useTheme } from '@/context/ThemeContext';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Calendar, MapPin, Users, Clock, ChevronRight } from 'lucide-react-native';
 import { SearchFilters } from '@/components/SearchFilters';
 import { PropertyCard } from '@/components/PropertyCard';
-import { mockProperties } from '@/data/mockData';
+import { fetchActiveProperties, searchProperties } from '@/lib/admin';
+import { Property } from '@/types';
 import { Calendar as CalendarComponent } from 'react-native-calendars';
 import * as Location from 'expo-location';
 
 export default function SearchScreen() {
   const { theme } = useTheme();
-  const [filteredProperties, setFilteredProperties] = useState(mockProperties);
+  const [properties, setProperties] = useState<Property[]>([]);
+  const [filteredProperties, setFilteredProperties] = useState<Property[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [showCalendar, setShowCalendar] = useState(false);
   const [selectedDates, setSelectedDates] = useState<{[key: string]: any}>({});
   const [checkInDate, setCheckInDate] = useState<string>('');
@@ -25,6 +29,65 @@ export default function SearchScreen() {
   const [showCheckInDropdown, setShowCheckInDropdown] = useState(false);
   const [showCheckOutDropdown, setShowCheckOutDropdown] = useState(false);
   const [selectedExtraHours, setSelectedExtraHours] = useState<number>(0);
+
+  useEffect(() => {
+    fetchProperties();
+  }, []);
+
+  const fetchProperties = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await fetchActiveProperties();
+      // Transform the data to match the Property interface from types
+      const transformedData: Property[] = data.map(property => ({
+        ...property,
+        hostAvatar: property.hostAvatar || ''
+      }));
+      setProperties(transformedData);
+      setFilteredProperties(transformedData);
+    } catch (err) {
+      console.error('Error fetching properties:', err);
+      setError('Failed to load properties. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSearch = async () => {
+    try {
+      setLoading(true);
+      const filters: any = {};
+      
+      if (currentLocation) {
+        filters.location = currentLocation;
+      }
+      
+      if (guests > 1) {
+        filters.guests = guests;
+      }
+      
+      if (checkInDate) {
+        filters.checkIn = checkInDate;
+      }
+      
+      if (checkOutDate) {
+        filters.checkOut = checkOutDate;
+      }
+
+      const searchResults = await searchProperties(filters);
+      const transformedResults: Property[] = searchResults.map(property => ({
+        ...property,
+        hostAvatar: property.hostAvatar || ''
+      }));
+      setFilteredProperties(transformedResults);
+    } catch (err) {
+      console.error('Error searching properties:', err);
+      Alert.alert('Search Error', 'Failed to search properties. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleDateSelect = (day: any) => {
     const dateString = day.dateString;
@@ -124,24 +187,42 @@ export default function SearchScreen() {
         const locationString = `${address[0].city}, ${address[0].region}`;
         setCurrentLocation(locationString);
         
-        // Filter properties by location (mock implementation)
-        const nearbyProperties = mockProperties.filter(property => 
-          property.location.toLowerCase().includes(address[0].city?.toLowerCase() || '') ||
-          property.location.toLowerCase().includes(address[0].region?.toLowerCase() || '')
-        );
-        
-        if (nearbyProperties.length > 0) {
-          setFilteredProperties(nearbyProperties);
-          Alert.alert('Success', `Found ${nearbyProperties.length} properties near ${locationString}`);
-        } else {
-          Alert.alert('No Results', `No properties found near ${locationString}. Showing all properties.`);
-        }
+        // Use the search function with location filter
+        await handleSearch();
       }
     } catch (error) {
-      Alert.alert('Error', 'Unable to get your location. Please try again.');
+      console.error('Error getting location:', error);
+      Alert.alert('Location Error', 'Failed to get your current location. Please try again.');
     } finally {
       setIsLoadingLocation(false);
     }
+  };
+
+  const handleFiltersChange = (filters: any) => {
+    // Apply client-side filters to the current properties
+    let filtered = [...properties];
+    
+    if (filters.priceRange) {
+      filtered = filtered.filter(property => 
+        property.price >= filters.priceRange.min && 
+        property.price <= filters.priceRange.max
+      );
+    }
+    
+    if (filters.amenities && filters.amenities.length > 0) {
+      filtered = filtered.filter(property =>
+        filters.amenities.some((amenity: string) => 
+          property.amenities.includes(amenity)
+        )
+      );
+    }
+    
+    if (filters.propertyType) {
+      // Note: propertyType is not in the current Property interface
+      // This would need to be added to the database schema
+    }
+    
+    setFilteredProperties(filtered);
   };
 
   const generateTimeOptions = () => {
@@ -655,7 +736,7 @@ export default function SearchScreen() {
               <Text style={styles.locationText}>📍 Searching near: {currentLocation}</Text>
               <TouchableOpacity onPress={() => {
                 setCurrentLocation('');
-                setFilteredProperties(mockProperties);
+                setFilteredProperties(properties);
               }}>
                 <Text style={{ color: theme.textSecondary, fontSize: 14 }}>Clear</Text>
               </TouchableOpacity>
@@ -881,16 +962,24 @@ export default function SearchScreen() {
             </View>
           )}
           
-          <SearchFilters onFiltersChange={setFilteredProperties} />
+          <SearchFilters onFiltersChange={handleFiltersChange} />
           
           <Text style={styles.resultsText}>
             {filteredProperties.length} properties found
           </Text>
           
           <View style={styles.propertyGrid}>
-            {filteredProperties.map((property) => (
+            {loading ? (
+              <ActivityIndicator size="large" color={theme.text} />
+            ) : error ? (
+              <Text style={{ color: theme.textSecondary, textAlign: 'center', padding: 20 }}>{error}</Text>
+            ) : filteredProperties.length === 0 ? (
+              <Text style={{ color: theme.textSecondary, textAlign: 'center', padding: 20 }}>No properties found matching your criteria.</Text>
+            ) : (
+              filteredProperties.map((property) => (
               <PropertyCard key={property.id} property={property} />
-            ))}
+              ))
+            )}
           </View>
         </View>
       </ScrollView>

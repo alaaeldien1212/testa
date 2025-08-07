@@ -1,190 +1,203 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Image, Alert } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Image, Alert, ActivityIndicator } from 'react-native';
 import { router } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
+import { useAuth } from '@/context/AuthContext';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, Search, Filter, Chrome as Home, Clock, CircleCheck as CheckCircle, CircleAlert as AlertCircle, MapPin, DollarSign, User } from 'lucide-react-native';
-
-interface HostListing {
-  id: string;
-  hostId: string;
-  hostName: string;
-  hostAvatar?: string;
-  propertyName: string;
-  location: string;
-  price: number;
-  propertyType: string;
-  bedrooms: number;
-  bathrooms: number;
-  maxGuests: number;
-  images: string[];
-  description: string;
-  amenities: string[];
-  status: 'pending' | 'approved' | 'rejected' | 'suspended';
-  submittedDate: string;
-  reviewedDate?: string;
-  reviewedBy?: string;
-  rejectionReason?: string;
-}
-
-const mockListings: HostListing[] = [
-  {
-    id: '1',
-    hostId: '1',
-    hostName: 'Sarah Chen',
-    hostAvatar: 'https://images.pexels.com/photos/1181686/pexels-photo-1181686.jpeg?auto=compress&cs=tinysrgb&w=150',
-    propertyName: 'Modern Loft in Downtown',
-    location: 'San Francisco, CA',
-    price: 120,
-    propertyType: 'Apartment',
-    bedrooms: 2,
-    bathrooms: 1,
-    maxGuests: 4,
-    images: ['https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=400'],
-    description: 'Stunning modern loft with city views, perfect for business travelers.',
-    amenities: ['WiFi', 'Kitchen', 'Parking', 'Air Conditioning'],
-    status: 'pending',
-    submittedDate: '2024-03-15',
-  },
-  {
-    id: '2',
-    hostId: '2',
-    hostName: 'Mike Johnson',
-    hostAvatar: 'https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=150',
-    propertyName: 'Cozy Beach House',
-    location: 'Malibu, CA',
-    price: 200,
-    propertyType: 'House',
-    bedrooms: 3,
-    bathrooms: 2,
-    maxGuests: 6,
-    images: ['https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=400'],
-    description: 'Charming beach house steps away from the ocean.',
-    amenities: ['Ocean View', 'WiFi', 'Kitchen', 'Beach Access'],
-    status: 'approved',
-    submittedDate: '2024-03-10',
-    reviewedDate: '2024-03-12',
-    reviewedBy: 'Admin',
-  },
-  {
-    id: '3',
-    hostId: '3',
-    hostName: 'Emma Wilson',
-    hostAvatar: 'https://images.pexels.com/photos/1181424/pexels-photo-1181424.jpeg?auto=compress&cs=tinysrgb&w=150',
-    propertyName: 'Mountain Cabin Retreat',
-    location: 'Aspen, CO',
-    price: 180,
-    propertyType: 'Cabin',
-    bedrooms: 2,
-    bathrooms: 1,
-    maxGuests: 4,
-    images: ['https://images.pexels.com/photos/1029599/pexels-photo-1029599.jpeg?auto=compress&cs=tinysrgb&w=400'],
-    description: 'Rustic mountain cabin surrounded by nature.',
-    amenities: ['Fireplace', 'Mountain View', 'Hiking Trails', 'Hot Tub'],
-    status: 'pending',
-    submittedDate: '2024-03-14',
-  },
-  {
-    id: '4',
-    hostId: '4',
-    hostName: 'David Kim',
-    propertyName: 'Urban Studio Apartment',
-    location: 'New York, NY',
-    price: 95,
-    propertyType: 'Studio',
-    bedrooms: 1,
-    bathrooms: 1,
-    maxGuests: 2,
-    images: ['https://images.pexels.com/photos/2062431/pexels-photo-2062431.jpeg?auto=compress&cs=tinysrgb&w=400'],
-    description: 'Compact and stylish studio in the heart of Manhattan.',
-    amenities: ['WiFi', 'Kitchen', 'Gym Access', 'Rooftop'],
-    status: 'rejected',
-    submittedDate: '2024-03-08',
-    reviewedDate: '2024-03-09',
-    reviewedBy: 'Admin',
-    rejectionReason: 'Property images do not meet quality standards',
-  },
-];
+import { fetchAdminListings, approveListing, rejectListing, suspendListing, createTestListing, AdminListing, createListing } from '@/lib/admin';
 
 export default function AdminListingsScreen() {
   const { theme } = useTheme();
+  const { user: adminUser } = useAuth();
+  const [listings, setListings] = useState<AdminListing[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedFilter, setSelectedFilter] = useState<'all' | 'pending' | 'approved' | 'rejected' | 'suspended'>('all');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
 
-  const filterOptions = [
-    { id: 'all', label: 'All Listings' },
-    { id: 'pending', label: 'Pending' },
-    { id: 'approved', label: 'Approved' },
-    { id: 'rejected', label: 'Rejected' },
-    { id: 'suspended', label: 'Suspended' },
-  ];
+  useEffect(() => {
+    fetchListings();
+  }, []);
 
-  const filteredListings = mockListings.filter(listing => {
-    const matchesSearch = listing.propertyName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         listing.hostName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         listing.location.toLowerCase().includes(searchQuery.toLowerCase());
-    
-    if (selectedFilter === 'all') return matchesSearch;
-    return matchesSearch && listing.status === selectedFilter;
-  });
+  const fetchListings = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      console.log('Admin listings page: Starting to fetch listings...');
+      const data = await fetchAdminListings();
+      console.log('Admin listings page: Received data:', data);
+      setListings(data);
+    } catch (err) {
+      console.error('Error fetching listings:', err);
+      setError('Failed to load listings. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleApproveListing = async (listingId: string) => {
+    if (!adminUser?.id) {
+      Alert.alert('Error', 'You must be logged in to approve listings');
+      return;
+    }
+
+    Alert.alert(
+      'Approve Listing',
+      'Are you sure you want to approve this listing?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { 
+          text: 'Approve', 
+          onPress: async () => {
+            try {
+              await approveListing(listingId, adminUser.id);
+              Alert.alert('Success', 'Listing has been approved.');
+              fetchListings(); // Refresh the listings
+            } catch (error) {
+              Alert.alert('Error', 'Failed to approve listing. Please try again.');
+            }
+          }
+        }
+      ]
+    );
+  };
+
+  const handleRejectListing = async (listingId: string) => {
+    if (!adminUser?.id) {
+      Alert.alert('Error', 'You must be logged in to reject listings');
+      return;
+    }
+
+    Alert.prompt(
+      'Reject Listing',
+      'Please provide a reason for rejection:',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { 
+          text: 'Reject', 
+          onPress: async (reason) => {
+            if (reason) {
+              try {
+                await rejectListing(listingId, adminUser.id, reason);
+                Alert.alert('Success', 'Listing has been rejected.');
+                fetchListings(); // Refresh the listings
+              } catch (error) {
+                Alert.alert('Error', 'Failed to reject listing. Please try again.');
+              }
+            }
+          }
+        }
+      ],
+      'plain-text'
+    );
+  };
+
+  const handleSuspendListing = async (listingId: string) => {
+    if (!adminUser?.id) {
+      Alert.alert('Error', 'You must be logged in to suspend listings');
+      return;
+    }
+
+    Alert.alert(
+      'Suspend Listing',
+      'Are you sure you want to suspend this listing?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { 
+          text: 'Suspend', 
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await suspendListing(listingId, adminUser.id);
+              Alert.alert('Success', 'Listing has been suspended.');
+              fetchListings(); // Refresh the listings
+            } catch (error) {
+              Alert.alert('Error', 'Failed to suspend listing. Please try again.');
+            }
+          }
+        }
+      ]
+    );
+  };
+
+  const handleCreateTestListing = async () => {
+    if (!adminUser?.id) {
+      Alert.alert('Error', 'You must be logged in to create test listings');
+      return;
+    }
+
+    Alert.alert(
+      'Create Test Listing',
+      'This will create a test listing for debugging purposes. Continue?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { 
+          text: 'Create', 
+          onPress: async () => {
+            try {
+              await createTestListing(adminUser.id);
+              Alert.alert('Success', 'Test listing created successfully.');
+              fetchListings(); // Refresh the listings
+            } catch (error) {
+              Alert.alert('Error', 'Failed to create test listing. Please try again.');
+            }
+          }
+        }
+      ]
+    );
+  };
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case 'approved': return <CheckCircle size={16} color="#10B981" />;
-      case 'pending': return <Clock size={16} color="#F59E0B" />;
-      case 'rejected': return <AlertCircle size={16} color="#EF4444" />;
-      case 'suspended': return <AlertCircle size={16} color="#EF4444" />;
-      default: return <Clock size={16} color={theme.textSecondary} />;
+      case 'approved':
+      case 'active':
+        return <CheckCircle size={16} color="#10B981" />;
+      case 'pending':
+        return <Clock size={16} color="#F59E0B" />;
+      case 'rejected':
+      case 'suspended':
+      case 'inactive':
+        return <AlertCircle size={16} color="#EF4444" />;
+      default:
+        return <Clock size={16} color="#6B7280" />;
     }
   };
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'approved': return '#10B981';
-      case 'pending': return '#F59E0B';
-      case 'rejected': return '#EF4444';
-      case 'suspended': return '#EF4444';
-      default: return theme.textSecondary;
+      case 'approved':
+      case 'active':
+        return '#10B981';
+      case 'pending':
+        return '#F59E0B';
+      case 'rejected':
+      case 'suspended':
+      case 'inactive':
+        return '#EF4444';
+      default:
+        return '#6B7280';
     }
   };
 
-  const handleApproveListing = (listingId: string) => {
-    Alert.alert(
-      'Approve Listing',
-      'Are you sure you want to approve this property listing?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { 
-          text: 'Approve', 
-          onPress: () => Alert.alert('Success', 'Property listing has been approved and is now live.')
-        }
-      ]
-    );
-  };
-
-  const handleRejectListing = (listingId: string) => {
-    Alert.alert(
-      'Reject Listing',
-      'Are you sure you want to reject this property listing? Please provide a reason.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { 
-          text: 'Reject', 
-          style: 'destructive',
-          onPress: () => Alert.alert('Rejected', 'Property listing has been rejected. Host will be notified.')
-        }
-      ]
-    );
-  };
-
   const getStats = () => {
-    const total = mockListings.length;
-    const pending = mockListings.filter(l => l.status === 'pending').length;
-    const approved = mockListings.filter(l => l.status === 'approved').length;
-    const rejected = mockListings.filter(l => l.status === 'rejected').length;
+    const total = listings.length;
+    const pending = listings.filter(l => l.status === 'pending').length;
+    const approved = listings.filter(l => l.status === 'approved' || l.status === 'active').length;
+    const rejected = listings.filter(l => l.status === 'rejected' || l.status === 'suspended' || l.status === 'inactive').length;
     
     return { total, pending, approved, rejected };
   };
+
+  const filteredListings = listings.filter(listing => {
+    const matchesSearch = listing.propertyName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         listing.hostName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         listing.location.toLowerCase().includes(searchQuery.toLowerCase());
+    
+    const matchesStatus = statusFilter === 'all' || listing.status === statusFilter;
+    
+    return matchesSearch && matchesStatus;
+  });
 
   const stats = getStats();
 
@@ -209,6 +222,19 @@ export default function AdminListingsScreen() {
       fontSize: 20,
       fontFamily: 'Inter-Bold',
       color: theme.text,
+    },
+    testButton: {
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: 20,
+      backgroundColor: theme.text,
+      borderWidth: 1,
+      borderColor: theme.text,
+    },
+    testButtonText: {
+      fontSize: 14,
+      fontFamily: 'Inter-SemiBold',
+      color: theme.background,
     },
     content: {
       paddingHorizontal: 24,
@@ -481,6 +507,42 @@ export default function AdminListingsScreen() {
     },
   });
 
+  if (loading && !listings.length) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+            <ArrowLeft size={24} color={theme.text} />
+          </TouchableOpacity>
+          <Text style={styles.title}>Host Listings</Text>
+        </View>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <ActivityIndicator size="large" color={theme.text} />
+          {error && <Text style={{ color: 'red', marginTop: 10 }}>{error}</Text>}
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (error) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+            <ArrowLeft size={24} color={theme.text} />
+          </TouchableOpacity>
+          <Text style={styles.title}>Host Listings</Text>
+        </View>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <Text style={{ color: 'red', textAlign: 'center', padding: 20 }}>{error}</Text>
+          <TouchableOpacity onPress={fetchListings} style={{ marginTop: 20, padding: 10, backgroundColor: theme.text, borderRadius: 8 }}>
+            <Text style={{ color: theme.background, fontSize: 16, fontFamily: 'Inter-SemiBold' }}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
@@ -488,6 +550,12 @@ export default function AdminListingsScreen() {
           <ArrowLeft size={24} color={theme.text} />
         </TouchableOpacity>
         <Text style={styles.title}>Host Listings</Text>
+        <TouchableOpacity 
+          style={styles.testButton} 
+          onPress={handleCreateTestListing}
+        >
+          <Text style={styles.testButtonText}>Test</Text>
+        </TouchableOpacity>
       </View>
 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
@@ -529,16 +597,16 @@ export default function AdminListingsScreen() {
           showsHorizontalScrollIndicator={false}
           style={styles.filterTabs}
         >
-          {filterOptions.map((option) => {
-            const isActive = selectedFilter === option.id;
+          {['all', 'pending', 'approved', 'rejected', 'suspended'].map((option) => {
+            const isActive = statusFilter === option;
             return (
               <TouchableOpacity
-                key={option.id}
+                key={option}
                 style={[styles.filterTab, isActive && styles.filterTabActive]}
-                onPress={() => setSelectedFilter(option.id as any)}
+                onPress={() => setStatusFilter(option)}
               >
                 <Text style={[styles.filterTabText, isActive && styles.filterTabTextActive]}>
-                  {option.label}
+                  {option.toUpperCase()}
                 </Text>
               </TouchableOpacity>
             );
@@ -646,7 +714,7 @@ export default function AdminListingsScreen() {
                     ) : (
                       <TouchableOpacity 
                         style={[styles.actionButton, styles.viewButton]}
-                        onPress={() => router.push(`/admin/listings/${listing.id}`)}
+                        onPress={() => router.push(`/admin/listings/${listing.id}` as any)}
                       >
                         <Text style={styles.actionButtonText}>View Details</Text>
                       </TouchableOpacity>

@@ -80,16 +80,16 @@ export default function SettingsScreen() {
     if (Platform.OS === 'web') {
       setShowPhotoOptions(true);
     } else {
-      Alert.alert(
-        'Update Profile Picture',
-        'Choose how you want to update your profile picture',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Take Photo', onPress: () => takePhoto() },
-          { text: 'Choose from Gallery', onPress: () => pickImage() },
-          { text: 'Remove Photo', onPress: () => removePhoto(), style: 'destructive' },
-        ]
-      );
+    Alert.alert(
+      'Update Profile Picture',
+      'Choose how you want to update your profile picture',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Take Photo', onPress: () => takePhoto() },
+        { text: 'Choose from Gallery', onPress: () => pickImage() },
+        { text: 'Remove Photo', onPress: () => removePhoto(), style: 'destructive' },
+      ]
+    );
     }
   };
 

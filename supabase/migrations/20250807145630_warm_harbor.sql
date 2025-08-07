@@ -51,6 +51,8 @@ CREATE TABLE IF NOT EXISTS listings (
   status text DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected', 'suspended', 'active', 'inactive')),
   rating decimal(3,2) DEFAULT 0 CHECK (rating >= 0 AND rating <= 5),
   review_count integer DEFAULT 0,
+  reviewed_by uuid REFERENCES profiles(id),
+  rejection_reason text,
   created_at timestamptz DEFAULT now(),
   updated_at timestamptz DEFAULT now()
 );

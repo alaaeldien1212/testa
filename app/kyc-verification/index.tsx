@@ -463,10 +463,10 @@ export default function KYCVerificationScreen() {
       } else {
         // Insert new verification
         result = await supabase
-          .from('kyc_verifications')
-          .insert([verificationData])
-          .select()
-          .single();
+        .from('kyc_verifications')
+        .insert([verificationData])
+        .select()
+        .single();
       }
 
       if (result.error) {

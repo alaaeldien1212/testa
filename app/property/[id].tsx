@@ -1,18 +1,750 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, Dimensions, Alert, TextInput } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, Dimensions, Alert, TextInput, ActivityIndicator } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, Heart, Share, Star, MapPin, Wifi, Car, Snowflake, Utensils, MessageCircle, Clock, Users, Cigarette, PawPrint, Music, Volume2, ChevronLeft, ChevronRight } from 'lucide-react-native';
-import { mockProperties, mockReviews } from '@/data/mockData';
+import { fetchActiveProperties } from '@/lib/admin';
 import { ReviewCard } from '@/components/ReviewCard';
 import { Calendar } from 'react-native-calendars';
+import { Property } from '@/lib/admin';
 
 const { width } = Dimensions.get('window');
 
+const createStyles = (theme: any) => StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: theme.background,
+  },
+  header: {
+    position: 'absolute',
+    top: 60,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 24,
+    zIndex: 10,
+  },
+  headerButton: {
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    borderRadius: 20,
+    padding: 12,
+  },
+  headerButtonGroup: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  imageContainer: {
+    height: 300,
+    position: 'relative',
+  },
+  image: {
+    width: width,
+    height: 300,
+    backgroundColor: theme.border,
+  },
+  imageIndicator: {
+    position: 'absolute',
+    bottom: 16,
+    right: 16,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+  imageIndicatorText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontFamily: 'Inter-SemiBold',
+  },
+  content: {
+    padding: 24,
+  },
+  titleSection: {
+    marginBottom: 24,
+  },
+  propertyName: {
+    fontSize: 24,
+    fontFamily: 'Inter-Bold',
+    color: theme.text,
+    marginBottom: 8,
+  },
+  locationContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  locationText: {
+    fontSize: 16,
+    fontFamily: 'Inter-Regular',
+    color: theme.textSecondary,
+    marginLeft: 8,
+  },
+  ratingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  ratingText: {
+    fontSize: 16,
+    fontFamily: 'Inter-SemiBold',
+    color: theme.text,
+    marginLeft: 8,
+  },
+  reviewsText: {
+    fontSize: 16,
+    fontFamily: 'Inter-Regular',
+    color: theme.textSecondary,
+  },
+  hostSection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: theme.surface,
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: theme.border,
+    marginBottom: 24,
+  },
+  hostClickableArea: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    marginRight: 16,
+  },
+  hostAvatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: theme.border,
+    marginRight: 16,
+  },
+  hostInfo: {
+    flex: 1,
+  },
+  hostName: {
+    fontSize: 16,
+    fontFamily: 'Inter-SemiBold',
+    color: theme.text,
+    marginBottom: 4,
+  },
+  hostLabel: {
+    fontSize: 14,
+    fontFamily: 'Inter-Regular',
+    color: theme.textSecondary,
+  },
+  contactButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.text,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+  },
+  contactButtonText: {
+    color: theme.background,
+    fontSize: 14,
+    fontFamily: 'Inter-SemiBold',
+    marginLeft: 8,
+  },
+  calendarSection: {
+    marginBottom: 24,
+  },
+  durationSelector: {
+    marginBottom: 24,
+  },
+  durationTitle: {
+    fontSize: 16,
+    fontFamily: 'Inter-SemiBold',
+    color: theme.text,
+    marginBottom: 12,
+  },
+  durationOptions: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  durationOption: {
+    flex: 1,
+    backgroundColor: theme.surface,
+    borderWidth: 1,
+    borderColor: theme.border,
+    borderRadius: 12,
+    padding: 16,
+    alignItems: 'center',
+  },
+  durationOptionActive: {
+    backgroundColor: theme.text,
+    borderColor: theme.text,
+  },
+  durationOptionText: {
+    fontSize: 14,
+    fontFamily: 'Inter-SemiBold',
+    color: theme.text,
+    marginBottom: 4,
+  },
+  durationOptionTextActive: {
+    color: theme.background,
+  },
+  durationPrice: {
+    fontSize: 12,
+    fontFamily: 'Inter-Regular',
+    color: theme.textSecondary,
+    textAlign: 'center',
+  },
+  durationPriceActive: {
+    color: theme.background,
+  },
+  monthNavigation: {
+    backgroundColor: theme.surface,
+    borderWidth: 1,
+    borderColor: theme.border,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    paddingVertical: 12,
+  },
+  monthHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    marginBottom: 12,
+  },
+  monthTitle: {
+    fontSize: 18,
+    fontFamily: 'Inter-Bold',
+    color: theme.text,
+  },
+  monthNavButton: {
+    padding: 8,
+    borderRadius: 20,
+    backgroundColor: theme.background,
+    borderWidth: 1,
+    borderColor: theme.border,
+  },
+  monthTabs: {
+    paddingHorizontal: 16,
+  },
+  monthTabsScroll: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  monthTab: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: theme.background,
+    borderWidth: 1,
+    borderColor: theme.border,
+  },
+  monthTabActive: {
+    backgroundColor: theme.text,
+    borderColor: theme.text,
+  },
+  monthTabText: {
+    fontSize: 14,
+    fontFamily: 'Inter-SemiBold',
+    color: theme.text,
+  },
+  monthTabTextActive: {
+    color: theme.background,
+  },
+  calendarContainer: {
+    backgroundColor: theme.surface,
+    borderWidth: 1,
+    borderColor: theme.border,
+    borderBottomLeftRadius: 16,
+    borderBottomRightRadius: 16,
+    borderTopWidth: 0,
+    overflow: 'hidden',
+  },
+  dateSelectionInfo: {
+    backgroundColor: theme.surface,
+    padding: 16,
+    borderTopWidth: 1,
+    borderTopColor: theme.border,
+  },
+  dateInfoText: {
+    fontSize: 14,
+    fontFamily: 'Inter-Regular',
+    color: theme.textSecondary,
+    textAlign: 'center',
+  },
+  timeSelectionSection: {
+    marginBottom: 24,
+  },
+  timeInputsContainer: {
+    flexDirection: 'row',
+    gap: 16,
+    marginBottom: 12,
+  },
+  timeInputGroup: {
+    flex: 1,
+  },
+  timeLabel: {
+    fontSize: 14,
+    fontFamily: 'Inter-SemiBold',
+    color: theme.text,
+    marginBottom: 8,
+  },
+  timeInput: {
+    backgroundColor: theme.surface,
+    borderWidth: 1,
+    borderColor: theme.border,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    fontSize: 16,
+    fontFamily: 'Inter-Regular',
+    color: theme.text,
+  },
+  timeSelector: {
+    backgroundColor: theme.surface,
+    borderWidth: 1,
+    borderColor: theme.border,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    position: 'relative',
+  },
+  timeSelectorButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  timeSelectorText: {
+    fontSize: 16,
+    fontFamily: 'Inter-SemiBold',
+    color: theme.text,
+  },
+  timeSelectorPlaceholder: {
+    fontSize: 16,
+    fontFamily: 'Inter-Regular',
+    color: theme.textSecondary,
+  },
+  timeDropdown: {
+    position: 'absolute',
+    top: '100%',
+    left: 0,
+    right: 0,
+    backgroundColor: theme.surface,
+    borderWidth: 1,
+    borderColor: theme.border,
+    borderRadius: 12,
+    marginTop: 4,
+    maxHeight: 200,
+    zIndex: 1000,
+    shadowColor: theme.shadow,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+  timeOption: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.border,
+  },
+  timeOptionLast: {
+    borderBottomWidth: 0,
+  },
+  timeOptionText: {
+    fontSize: 16,
+    fontFamily: 'Inter-Regular',
+    color: theme.text,
+  },
+  timeOptionHover: {
+    backgroundColor: theme.background,
+  },
+  calculatedHours: {
+    fontSize: 14,
+    fontFamily: 'Inter-SemiBold',
+    color: theme.text,
+    textAlign: 'center',
+    backgroundColor: theme.surface,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: theme.border,
+  },
+  quickAddHours: {
+    backgroundColor: theme.surface,
+    borderWidth: 1,
+    borderColor: theme.border,
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 24,
+  },
+  quickAddTitle: {
+    fontSize: 16,
+    fontFamily: 'Inter-SemiBold',
+    color: theme.text,
+    marginBottom: 8,
+  },
+  quickAddDescription: {
+    fontSize: 13,
+    fontFamily: 'Inter-Regular',
+    color: theme.textSecondary,
+    marginBottom: 20,
+    lineHeight: 18,
+  },
+  quickAddOptions: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  quickAddOption: {
+    flex: 1,
+    backgroundColor: theme.background,
+    borderWidth: 1,
+    borderColor: theme.border,
+    borderRadius: 12,
+    paddingVertical: 16,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    minHeight: 70,
+    justifyContent: 'center',
+  },
+  quickAddOptionActive: {
+    backgroundColor: theme.text,
+    borderColor: theme.text,
+  },
+  quickAddOptionText: {
+    fontSize: 13,
+    fontFamily: 'Inter-SemiBold',
+    color: theme.text,
+    marginBottom: 6,
+    textAlign: 'center',
+  },
+  quickAddOptionTextActive: {
+    color: theme.background,
+  },
+  quickAddOptionPrice: {
+    fontSize: 11,
+    fontFamily: 'Inter-Regular',
+    color: theme.textSecondary,
+    textAlign: 'center',
+  },
+  quickAddOptionPriceActive: {
+    color: theme.background,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontFamily: 'Inter-Bold',
+    color: theme.text,
+    marginBottom: 16,
+  },
+  description: {
+    fontSize: 16,
+    fontFamily: 'Inter-Regular',
+    color: theme.text,
+    lineHeight: 24,
+    marginBottom: 24,
+  },
+  amenitiesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    marginBottom: 24,
+  },
+  amenityItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.surface,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: theme.border,
+  },
+  amenityText: {
+    fontSize: 14,
+    fontFamily: 'Inter-Regular',
+    color: theme.text,
+    marginLeft: 8,
+  },
+  houseRulesContainer: {
+    backgroundColor: theme.surface,
+    borderWidth: 1,
+    borderColor: theme.border,
+    borderRadius: 16,
+    padding: 20,
+    marginBottom: 24,
+  },
+  checkInOutContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+  },
+  ruleItem: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: 16,
+    flex: 1,
+  },
+  ruleContent: {
+    marginLeft: 12,
+    flex: 1,
+  },
+  ruleTitle: {
+    fontSize: 14,
+    fontFamily: 'Inter-SemiBold',
+    color: theme.text,
+    marginBottom: 2,
+  },
+  ruleText: {
+    fontSize: 14,
+    fontFamily: 'Inter-Regular',
+    color: theme.textSecondary,
+  },
+  rulesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 16,
+  },
+  ruleChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
+  ruleAllowed: {
+    backgroundColor: theme.surface,
+    borderColor: theme.text,
+  },
+  ruleNotAllowed: {
+    backgroundColor: theme.surface,
+    borderColor: theme.textSecondary,
+  },
+  ruleChipText: {
+    fontSize: 12,
+    fontFamily: 'Inter-SemiBold',
+    marginLeft: 6,
+  },
+  additionalRules: {
+    marginTop: 8,
+  },
+  additionalRulesTitle: {
+    fontSize: 14,
+    fontFamily: 'Inter-SemiBold',
+    color: theme.text,
+    marginBottom: 8,
+  },
+  additionalRuleText: {
+    fontSize: 14,
+    fontFamily: 'Inter-Regular',
+    color: theme.textSecondary,
+    marginBottom: 4,
+    lineHeight: 20,
+  },
+  writeReviewButton: {
+    backgroundColor: theme.text,
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  writeReviewButtonText: {
+    color: theme.background,
+    fontSize: 16,
+    fontFamily: 'Inter-SemiBold',
+  },
+  writeReviewSection: {
+    backgroundColor: theme.surface,
+    borderWidth: 1,
+    borderColor: theme.border,
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 24,
+  },
+  writeReviewTitle: {
+    fontSize: 18,
+    fontFamily: 'Inter-Bold',
+    color: theme.text,
+    marginBottom: 16,
+  },
+  ratingSection: {
+    marginBottom: 16,
+  },
+  ratingLabel: {
+    fontSize: 14,
+    fontFamily: 'Inter-SemiBold',
+    color: theme.text,
+    marginBottom: 8,
+  },
+  starsContainer: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  commentSection: {
+    marginBottom: 16,
+  },
+  commentInput: {
+    backgroundColor: theme.background,
+    borderWidth: 1,
+    borderColor: theme.border,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    fontSize: 16,
+    fontFamily: 'Inter-Regular',
+    color: theme.text,
+    minHeight: 100,
+    textAlignVertical: 'top',
+  },
+  reviewButtonsContainer: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  cancelButton: {
+    flex: 1,
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: theme.border,
+    paddingVertical: 12,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  cancelButtonText: {
+    color: theme.text,
+    fontSize: 16,
+    fontFamily: 'Inter-SemiBold',
+  },
+  submitButton: {
+    flex: 1,
+    backgroundColor: theme.text,
+    paddingVertical: 12,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  submitButtonText: {
+    color: theme.background,
+    fontSize: 16,
+    fontFamily: 'Inter-SemiBold',
+  },
+  reviewsList: {
+    marginBottom: 24,
+  },
+  emptyReviews: {
+    alignItems: 'center',
+    paddingVertical: 32,
+  },
+  emptyReviewsText: {
+    fontSize: 16,
+    fontFamily: 'Inter-Regular',
+    color: theme.textSecondary,
+    textAlign: 'center',
+  },
+  viewAllReviewsButton: {
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: theme.border,
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  viewAllReviewsText: {
+    color: theme.text,
+    fontSize: 16,
+    fontFamily: 'Inter-SemiBold',
+  },
+  priceSection: {
+    backgroundColor: theme.surface,
+    padding: 24,
+    borderTopWidth: 1,
+    borderTopColor: theme.border,
+    alignItems: 'center',
+  },
+  priceContainer: {
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  price: {
+    fontSize: 24,
+    fontFamily: 'Inter-Bold',
+    color: theme.text,
+    textAlign: 'center',
+  },
+  priceUnit: {
+    fontSize: 16,
+    fontFamily: 'Inter-Regular',
+    color: theme.textSecondary,
+  },
+  totalPrice: {
+    fontSize: 14,
+    fontFamily: 'Inter-Regular',
+    color: theme.textSecondary,
+    marginTop: 4,
+    textAlign: 'center',
+  },
+  durationDisplay: {
+    fontSize: 12,
+    fontFamily: 'Inter-Regular',
+    color: theme.textSecondary,
+    marginTop: 2,
+    textAlign: 'center',
+  },
+  bookButton: {
+    backgroundColor: theme.text,
+    paddingVertical: 16,
+    paddingHorizontal: 32,
+    borderRadius: 12,
+    width: '100%',
+    alignItems: 'center',
+    shadowColor: theme.shadow,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  bookButtonText: {
+    color: theme.background,
+    fontSize: 16,
+    fontFamily: 'Inter-SemiBold',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: theme.background,
+  },
+  loadingText: {
+    fontSize: 16,
+    fontFamily: 'Inter-Regular',
+    marginTop: 10,
+  },
+  retryButton: {
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 10,
+    marginTop: 10,
+  },
+  retryButtonText: {
+    fontSize: 16,
+    fontFamily: 'Inter-SemiBold',
+  },
+  errorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  errorText: {
+    fontSize: 18,
+    fontFamily: 'Inter-Regular',
+  },
+});
+
 export default function PropertyDetailsScreen() {
-  const { id } = useLocalSearchParams();
+  const params = useLocalSearchParams();
+  const id = params?.id as string;
   const { theme } = useTheme();
+  const styles = createStyles(theme);
   const [isFavorite, setIsFavorite] = useState(false);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [selectedDates, setSelectedDates] = useState<{[key: string]: any}>({});
@@ -28,15 +760,60 @@ export default function PropertyDetailsScreen() {
   const [showCheckInDropdown, setShowCheckInDropdown] = useState(false);
   const [showCheckOutDropdown, setShowCheckOutDropdown] = useState(false);
   const [selectedExtraHours, setSelectedExtraHours] = useState<number>(0);
+  const [property, setProperty] = useState<Property | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const property = mockProperties.find(p => p.id === id);
-  const propertyReviews = mockReviews.filter(review => review.propertyId === id);
+  useEffect(() => {
+    if (id) {
+      loadProperty();
+    } else {
+      setError('No property ID provided');
+      setLoading(false);
+    }
+  }, [id]);
 
-  if (!property) {
+  const loadProperty = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const properties = await fetchActiveProperties();
+      const foundProperty = properties.find(p => p.id === id);
+      if (foundProperty) {
+        setProperty(foundProperty);
+      } else {
+        setError('Property not found');
+      }
+    } catch (err) {
+      console.error('Error loading property:', err);
+      setError('Failed to load property details');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={theme.text} />
+          <Text style={[styles.loadingText, { color: theme.text }]}>Loading property details...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (error || !property) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
         <View style={styles.errorContainer}>
-          <Text style={[styles.errorText, { color: theme.text }]}>Property not found</Text>
+          <Text style={[styles.errorText, { color: theme.text }]}>{error || 'Property not found'}</Text>
+          <TouchableOpacity 
+            style={[styles.retryButton, { backgroundColor: theme.text }]}
+            onPress={loadProperty}
+          >
+            <Text style={[styles.retryButtonText, { color: theme.background }]}>Retry</Text>
+          </TouchableOpacity>
         </View>
       </SafeAreaView>
     );
@@ -322,714 +1099,6 @@ export default function PropertyDetailsScreen() {
     
     return months;
   };
-
-  const styles = StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: theme.background,
-    },
-    header: {
-      position: 'absolute',
-      top: 60,
-      left: 0,
-      right: 0,
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      paddingHorizontal: 24,
-      zIndex: 10,
-    },
-    headerButton: {
-      backgroundColor: 'rgba(0, 0, 0, 0.5)',
-      borderRadius: 20,
-      padding: 12,
-    },
-    headerButtonGroup: {
-      flexDirection: 'row',
-      gap: 12,
-    },
-    imageContainer: {
-      height: 300,
-      position: 'relative',
-    },
-    image: {
-      width: width,
-      height: 300,
-      backgroundColor: theme.border,
-    },
-    imageIndicator: {
-      position: 'absolute',
-      bottom: 16,
-      right: 16,
-      backgroundColor: 'rgba(0, 0, 0, 0.7)',
-      paddingHorizontal: 12,
-      paddingVertical: 6,
-      borderRadius: 16,
-    },
-    imageIndicatorText: {
-      color: '#FFFFFF',
-      fontSize: 12,
-      fontFamily: 'Inter-SemiBold',
-    },
-    content: {
-      padding: 24,
-    },
-    titleSection: {
-      marginBottom: 24,
-    },
-    propertyName: {
-      fontSize: 24,
-      fontFamily: 'Inter-Bold',
-      color: theme.text,
-      marginBottom: 8,
-    },
-    locationContainer: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      marginBottom: 12,
-    },
-    locationText: {
-      fontSize: 16,
-      fontFamily: 'Inter-Regular',
-      color: theme.textSecondary,
-      marginLeft: 8,
-    },
-    ratingContainer: {
-      flexDirection: 'row',
-      alignItems: 'center',
-    },
-    ratingText: {
-      fontSize: 16,
-      fontFamily: 'Inter-SemiBold',
-      color: theme.text,
-      marginLeft: 8,
-    },
-    reviewsText: {
-      fontSize: 16,
-      fontFamily: 'Inter-Regular',
-      color: theme.textSecondary,
-    },
-    hostSection: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      backgroundColor: theme.surface,
-      padding: 16,
-      borderRadius: 16,
-      borderWidth: 1,
-      borderColor: theme.border,
-      marginBottom: 24,
-    },
-    hostClickableArea: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      flex: 1,
-      marginRight: 16,
-    },
-    hostAvatar: {
-      width: 48,
-      height: 48,
-      borderRadius: 24,
-      backgroundColor: theme.border,
-      marginRight: 16,
-    },
-    hostInfo: {
-      flex: 1,
-    },
-    hostName: {
-      fontSize: 16,
-      fontFamily: 'Inter-SemiBold',
-      color: theme.text,
-      marginBottom: 4,
-    },
-    hostLabel: {
-      fontSize: 14,
-      fontFamily: 'Inter-Regular',
-      color: theme.textSecondary,
-    },
-    contactButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: theme.text,
-      paddingHorizontal: 16,
-      paddingVertical: 8,
-      borderRadius: 20,
-    },
-    contactButtonText: {
-      color: theme.background,
-      fontSize: 14,
-      fontFamily: 'Inter-SemiBold',
-      marginLeft: 8,
-    },
-    calendarSection: {
-      marginBottom: 24,
-    },
-    durationSelector: {
-      marginBottom: 24,
-    },
-    durationTitle: {
-      fontSize: 16,
-      fontFamily: 'Inter-SemiBold',
-      color: theme.text,
-      marginBottom: 12,
-    },
-    durationOptions: {
-      flexDirection: 'row',
-      gap: 12,
-    },
-    durationOption: {
-      flex: 1,
-      backgroundColor: theme.surface,
-      borderWidth: 1,
-      borderColor: theme.border,
-      borderRadius: 12,
-      padding: 16,
-      alignItems: 'center',
-    },
-    durationOptionActive: {
-      backgroundColor: theme.text,
-      borderColor: theme.text,
-    },
-    durationOptionText: {
-      fontSize: 14,
-      fontFamily: 'Inter-SemiBold',
-      color: theme.text,
-      marginBottom: 4,
-    },
-    durationOptionTextActive: {
-      color: theme.background,
-    },
-    durationPrice: {
-      fontSize: 12,
-      fontFamily: 'Inter-Regular',
-      color: theme.textSecondary,
-      textAlign: 'center',
-    },
-    durationPriceActive: {
-      color: theme.background,
-    },
-    monthNavigation: {
-      backgroundColor: theme.surface,
-      borderWidth: 1,
-      borderColor: theme.border,
-      borderTopLeftRadius: 16,
-      borderTopRightRadius: 16,
-      paddingVertical: 12,
-    },
-    monthHeader: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 16,
-      marginBottom: 12,
-    },
-    monthTitle: {
-      fontSize: 18,
-      fontFamily: 'Inter-Bold',
-      color: theme.text,
-    },
-    monthNavButton: {
-      padding: 8,
-      borderRadius: 20,
-      backgroundColor: theme.background,
-      borderWidth: 1,
-      borderColor: theme.border,
-    },
-    monthTabs: {
-      paddingHorizontal: 16,
-    },
-    monthTabsScroll: {
-      flexDirection: 'row',
-      gap: 8,
-    },
-    monthTab: {
-      paddingHorizontal: 16,
-      paddingVertical: 8,
-      borderRadius: 20,
-      backgroundColor: theme.background,
-      borderWidth: 1,
-      borderColor: theme.border,
-    },
-    monthTabActive: {
-      backgroundColor: theme.text,
-      borderColor: theme.text,
-    },
-    monthTabText: {
-      fontSize: 14,
-      fontFamily: 'Inter-SemiBold',
-      color: theme.text,
-    },
-    monthTabTextActive: {
-      color: theme.background,
-    },
-    calendarContainer: {
-      backgroundColor: theme.surface,
-      borderWidth: 1,
-      borderColor: theme.border,
-      borderBottomLeftRadius: 16,
-      borderBottomRightRadius: 16,
-      borderTopWidth: 0,
-      overflow: 'hidden',
-    },
-    dateSelectionInfo: {
-      backgroundColor: theme.surface,
-      padding: 16,
-      borderTopWidth: 1,
-      borderTopColor: theme.border,
-    },
-    dateInfoText: {
-      fontSize: 14,
-      fontFamily: 'Inter-Regular',
-      color: theme.textSecondary,
-      textAlign: 'center',
-    },
-    timeSelectionSection: {
-      marginBottom: 24,
-    },
-    timeInputsContainer: {
-      flexDirection: 'row',
-      gap: 16,
-      marginBottom: 12,
-    },
-    timeInputGroup: {
-      flex: 1,
-    },
-    timeLabel: {
-      fontSize: 14,
-      fontFamily: 'Inter-SemiBold',
-      color: theme.text,
-      marginBottom: 8,
-    },
-    timeInput: {
-      backgroundColor: theme.surface,
-      borderWidth: 1,
-      borderColor: theme.border,
-      borderRadius: 12,
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-      fontSize: 16,
-      fontFamily: 'Inter-Regular',
-      color: theme.text,
-    },
-    timeSelector: {
-      backgroundColor: theme.surface,
-      borderWidth: 1,
-      borderColor: theme.border,
-      borderRadius: 12,
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-      position: 'relative',
-    },
-    timeSelectorButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    timeSelectorText: {
-      fontSize: 16,
-      fontFamily: 'Inter-SemiBold',
-      color: theme.text,
-    },
-    timeSelectorPlaceholder: {
-      fontSize: 16,
-      fontFamily: 'Inter-Regular',
-      color: theme.textSecondary,
-    },
-    timeDropdown: {
-      position: 'absolute',
-      top: '100%',
-      left: 0,
-      right: 0,
-      backgroundColor: theme.surface,
-      borderWidth: 1,
-      borderColor: theme.border,
-      borderRadius: 12,
-      marginTop: 4,
-      maxHeight: 200,
-      zIndex: 1000,
-      shadowColor: theme.shadow,
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.15,
-      shadowRadius: 12,
-      elevation: 8,
-    },
-    timeOption: {
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.border,
-    },
-    timeOptionLast: {
-      borderBottomWidth: 0,
-    },
-    timeOptionText: {
-      fontSize: 16,
-      fontFamily: 'Inter-Regular',
-      color: theme.text,
-    },
-    timeOptionHover: {
-      backgroundColor: theme.background,
-    },
-    calculatedHours: {
-      fontSize: 14,
-      fontFamily: 'Inter-SemiBold',
-      color: theme.text,
-      textAlign: 'center',
-      backgroundColor: theme.surface,
-      padding: 12,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: theme.border,
-    },
-    quickAddHours: {
-      backgroundColor: theme.surface,
-      borderWidth: 1,
-      borderColor: theme.border,
-      borderRadius: 16,
-      padding: 16,
-      marginBottom: 24,
-    },
-    quickAddTitle: {
-      fontSize: 16,
-      fontFamily: 'Inter-SemiBold',
-      color: theme.text,
-      marginBottom: 8,
-    },
-    quickAddDescription: {
-      fontSize: 13,
-      fontFamily: 'Inter-Regular',
-      color: theme.textSecondary,
-      marginBottom: 20,
-      lineHeight: 18,
-    },
-    quickAddOptions: {
-      flexDirection: 'row',
-      gap: 12,
-    },
-    quickAddOption: {
-      flex: 1,
-      backgroundColor: theme.background,
-      borderWidth: 1,
-      borderColor: theme.border,
-      borderRadius: 12,
-      paddingVertical: 16,
-      paddingHorizontal: 8,
-      alignItems: 'center',
-      minHeight: 70,
-      justifyContent: 'center',
-    },
-    quickAddOptionActive: {
-      backgroundColor: theme.text,
-      borderColor: theme.text,
-    },
-    quickAddOptionText: {
-      fontSize: 13,
-      fontFamily: 'Inter-SemiBold',
-      color: theme.text,
-      marginBottom: 6,
-      textAlign: 'center',
-    },
-    quickAddOptionTextActive: {
-      color: theme.background,
-    },
-    quickAddOptionPrice: {
-      fontSize: 11,
-      fontFamily: 'Inter-Regular',
-      color: theme.textSecondary,
-      textAlign: 'center',
-    },
-    quickAddOptionPriceActive: {
-      color: theme.background,
-    },
-    sectionTitle: {
-      fontSize: 18,
-      fontFamily: 'Inter-Bold',
-      color: theme.text,
-      marginBottom: 16,
-    },
-    description: {
-      fontSize: 16,
-      fontFamily: 'Inter-Regular',
-      color: theme.text,
-      lineHeight: 24,
-      marginBottom: 24,
-    },
-    amenitiesGrid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 12,
-      marginBottom: 24,
-    },
-    amenityItem: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: theme.surface,
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-      borderRadius: 20,
-      borderWidth: 1,
-      borderColor: theme.border,
-    },
-    amenityText: {
-      fontSize: 14,
-      fontFamily: 'Inter-Regular',
-      color: theme.text,
-      marginLeft: 8,
-    },
-    houseRulesContainer: {
-      backgroundColor: theme.surface,
-      borderWidth: 1,
-      borderColor: theme.border,
-      borderRadius: 16,
-      padding: 20,
-      marginBottom: 24,
-    },
-    checkInOutContainer: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      marginBottom: 16,
-    },
-    ruleItem: {
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      marginBottom: 16,
-      flex: 1,
-    },
-    ruleContent: {
-      marginLeft: 12,
-      flex: 1,
-    },
-    ruleTitle: {
-      fontSize: 14,
-      fontFamily: 'Inter-SemiBold',
-      color: theme.text,
-      marginBottom: 2,
-    },
-    ruleText: {
-      fontSize: 14,
-      fontFamily: 'Inter-Regular',
-      color: theme.textSecondary,
-    },
-    rulesGrid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 8,
-      marginBottom: 16,
-    },
-    ruleChip: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-      borderRadius: 20,
-      borderWidth: 1,
-    },
-    ruleAllowed: {
-      backgroundColor: theme.surface,
-      borderColor: theme.text,
-    },
-    ruleNotAllowed: {
-      backgroundColor: theme.surface,
-      borderColor: theme.textSecondary,
-    },
-    ruleChipText: {
-      fontSize: 12,
-      fontFamily: 'Inter-SemiBold',
-      marginLeft: 6,
-    },
-    additionalRules: {
-      marginTop: 8,
-    },
-    additionalRulesTitle: {
-      fontSize: 14,
-      fontFamily: 'Inter-SemiBold',
-      color: theme.text,
-      marginBottom: 8,
-    },
-    additionalRuleText: {
-      fontSize: 14,
-      fontFamily: 'Inter-Regular',
-      color: theme.textSecondary,
-      marginBottom: 4,
-      lineHeight: 20,
-    },
-    writeReviewButton: {
-      backgroundColor: theme.text,
-      paddingVertical: 12,
-      paddingHorizontal: 24,
-      borderRadius: 12,
-      alignItems: 'center',
-      marginBottom: 24,
-    },
-    writeReviewButtonText: {
-      color: theme.background,
-      fontSize: 16,
-      fontFamily: 'Inter-SemiBold',
-    },
-    writeReviewSection: {
-      backgroundColor: theme.surface,
-      borderWidth: 1,
-      borderColor: theme.border,
-      borderRadius: 16,
-      padding: 16,
-      marginBottom: 24,
-    },
-    writeReviewTitle: {
-      fontSize: 18,
-      fontFamily: 'Inter-Bold',
-      color: theme.text,
-      marginBottom: 16,
-    },
-    ratingSection: {
-      marginBottom: 16,
-    },
-    ratingLabel: {
-      fontSize: 14,
-      fontFamily: 'Inter-SemiBold',
-      color: theme.text,
-      marginBottom: 8,
-    },
-    starsContainer: {
-      flexDirection: 'row',
-      gap: 8,
-    },
-    commentSection: {
-      marginBottom: 16,
-    },
-    commentInput: {
-      backgroundColor: theme.background,
-      borderWidth: 1,
-      borderColor: theme.border,
-      borderRadius: 12,
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-      fontSize: 16,
-      fontFamily: 'Inter-Regular',
-      color: theme.text,
-      minHeight: 100,
-      textAlignVertical: 'top',
-    },
-    reviewButtonsContainer: {
-      flexDirection: 'row',
-      gap: 12,
-    },
-    cancelButton: {
-      flex: 1,
-      backgroundColor: 'transparent',
-      borderWidth: 1,
-      borderColor: theme.border,
-      paddingVertical: 12,
-      borderRadius: 12,
-      alignItems: 'center',
-    },
-    cancelButtonText: {
-      color: theme.text,
-      fontSize: 16,
-      fontFamily: 'Inter-SemiBold',
-    },
-    submitButton: {
-      flex: 1,
-      backgroundColor: theme.text,
-      paddingVertical: 12,
-      borderRadius: 12,
-      alignItems: 'center',
-    },
-    submitButtonText: {
-      color: theme.background,
-      fontSize: 16,
-      fontFamily: 'Inter-SemiBold',
-    },
-    reviewsList: {
-      marginBottom: 24,
-    },
-    emptyReviews: {
-      alignItems: 'center',
-      paddingVertical: 32,
-    },
-    emptyReviewsText: {
-      fontSize: 16,
-      fontFamily: 'Inter-Regular',
-      color: theme.textSecondary,
-      textAlign: 'center',
-    },
-    viewAllReviewsButton: {
-      backgroundColor: 'transparent',
-      borderWidth: 1,
-      borderColor: theme.border,
-      paddingVertical: 12,
-      paddingHorizontal: 24,
-      borderRadius: 12,
-      alignItems: 'center',
-      marginBottom: 24,
-    },
-    viewAllReviewsText: {
-      color: theme.text,
-      fontSize: 16,
-      fontFamily: 'Inter-SemiBold',
-    },
-    priceSection: {
-      backgroundColor: theme.surface,
-      padding: 24,
-      borderTopWidth: 1,
-      borderTopColor: theme.border,
-      alignItems: 'center',
-    },
-    priceContainer: {
-      alignItems: 'center',
-      marginBottom: 16,
-    },
-    price: {
-      fontSize: 24,
-      fontFamily: 'Inter-Bold',
-      color: theme.text,
-      textAlign: 'center',
-    },
-    priceUnit: {
-      fontSize: 16,
-      fontFamily: 'Inter-Regular',
-      color: theme.textSecondary,
-    },
-    totalPrice: {
-      fontSize: 14,
-      fontFamily: 'Inter-Regular',
-      color: theme.textSecondary,
-      marginTop: 4,
-      textAlign: 'center',
-    },
-    durationDisplay: {
-      fontSize: 12,
-      fontFamily: 'Inter-Regular',
-      color: theme.textSecondary,
-      marginTop: 2,
-      textAlign: 'center',
-    },
-    bookButton: {
-      backgroundColor: theme.text,
-      paddingVertical: 16,
-      paddingHorizontal: 32,
-      borderRadius: 12,
-      width: '100%',
-      alignItems: 'center',
-      shadowColor: theme.shadow,
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.2,
-      shadowRadius: 8,
-      elevation: 8,
-    },
-    bookButtonText: {
-      color: theme.background,
-      fontSize: 16,
-      fontFamily: 'Inter-SemiBold',
-    },
-    errorContainer: {
-      flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    errorText: {
-      fontSize: 18,
-      fontFamily: 'Inter-Regular',
-    },
-  });
 
   return (
     <View style={styles.container}>
@@ -1414,13 +1483,15 @@ export default function PropertyDetailsScreen() {
             )}
           </View>
 
-          <Text style={styles.sectionTitle}>Reviews ({propertyReviews.length})</Text>
+          <Text style={styles.sectionTitle}>Reviews ({property.reviews})</Text>
           
           <View style={styles.reviewsList}>
-            {propertyReviews.length > 0 ? (
-              propertyReviews.map((review) => (
-                <ReviewCard key={review.id} review={review} />
-              ))
+            {property.reviews > 0 ? (
+              <View style={styles.emptyReviews}>
+                <Text style={styles.emptyReviewsText}>
+                  Reviews feature coming soon!
+                </Text>
+              </View>
             ) : (
               <View style={styles.emptyReviews}>
                 <Text style={styles.emptyReviewsText}>
@@ -1430,7 +1501,7 @@ export default function PropertyDetailsScreen() {
             )}
           </View>
 
-          {propertyReviews.length > 3 && (
+          {property.reviews > 3 && (
             <TouchableOpacity 
               style={styles.viewAllReviewsButton}
               onPress={() => router.push(`/reviews/${property.id}`)}

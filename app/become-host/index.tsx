@@ -9,6 +9,7 @@ import { HostStepIndicator } from '@/components/HostStepIndicator';
 import { CountrySelector } from '@/components/CountrySelector';
 import * as ImagePicker from 'expo-image-picker';
 import { uploadListingPicture } from '@/lib/storage';
+import { createListing } from '@/lib/admin';
 
 type HostStep = 'property-type' | 'location' | 'amenities' | 'photos' | 'title-description' | 'pricing' | 'availability' | 'review';
 
@@ -162,12 +163,54 @@ export default function BecomeHostScreen() {
     }
   };
 
-  const handleSubmitListing = () => {
-    Alert.alert(
-      'Listing Submitted',
-      'Your property listing has been submitted for review. You will receive an update within 24-48 hours.',
-      [{ text: 'OK', onPress: () => router.back() }]
-    );
+  const handleSubmitListing = async () => {
+    if (!user?.id) {
+      Alert.alert('Error', 'You must be logged in to submit a listing');
+      return;
+    }
+
+    try {
+      // Build the location string
+      const fullLocation = [address, city, state, country].filter(Boolean).join(', ');
+      
+      // Parse hourly pricing
+      const hourlyPricingData = {
+        fourHours: hourlyPricing.fourHours ? parseFloat(hourlyPricing.fourHours) : undefined,
+        sixHours: hourlyPricing.sixHours ? parseFloat(hourlyPricing.sixHours) : undefined,
+        twelveHours: hourlyPricing.twelveHours ? parseFloat(hourlyPricing.twelveHours) : undefined,
+      };
+
+      const listingData = {
+        userId: user.id,
+        title: propertyTitle,
+        description: propertyDescription,
+        location: fullLocation,
+        pricePerNight: parseFloat(basePrice),
+        hourlyPricing: hourlyPricingData,
+        images: photos,
+        amenities: selectedAmenities,
+        propertyType,
+        bedrooms,
+        bathrooms,
+        maxGuests: guestCapacity,
+        checkInTime,
+        checkOutTime,
+        minimumStay: parseInt(minimumStay) || 1,
+        maximumStay: parseInt(maximumStay) || 30,
+        instantBook,
+      };
+
+      await createListing(listingData);
+
+      Alert.alert(
+        'Listing Submitted',
+        'Your property listing has been submitted for review. You will receive an update within 24-48 hours.',
+        [{ text: 'OK', onPress: () => router.back() }]
+      );
+    } catch (error) {
+      console.error('Error submitting listing:', error);
+      Alert.alert('Error', 'Failed to submit your listing. Please try again.');
+    }
   };
 
   const handleCountrySelect = (selectedCountry: typeof countries[0]) => {
@@ -223,7 +266,7 @@ export default function BecomeHostScreen() {
       }
     } catch (error) {
       console.error('Error taking photo:', error);
-      Alert.alert('Error', `Failed to take photo: ${error.message || 'Please try again.'}`);
+      Alert.alert('Error', `Failed to take photo: ${(error as any)?.message || 'Please try again.'}`);
     } finally {
       setIsUploading(false);
     }
@@ -258,7 +301,7 @@ export default function BecomeHostScreen() {
       }
     } catch (error) {
       console.error('Error picking image:', error);
-      Alert.alert('Error', `Failed to select image: ${error.message || 'Please try again.'}`);
+      Alert.alert('Error', `Failed to select image: ${(error as any)?.message || 'Please try again.'}`);
     } finally {
       setIsUploading(false);
     }
