@@ -1371,12 +1371,7 @@ export default function PropertyDetailsScreen() {
             <Text style={styles.durationDisplay}>
               {formatDuration()}
             </Text>
-            <Text style={styles.totalPrice}>
-              Total for your stay
-            </Text>
-          </View>
-          
-          {checkInDate && checkOutDate && (
+            
             <View style={styles.quickAddHours}>
               <Text style={styles.quickAddTitle}>Add Extra Hours</Text>
               <Text style={styles.quickAddDescription}>
@@ -1447,11 +1442,16 @@ export default function PropertyDetailsScreen() {
                 </TouchableOpacity>
               </View>
             </View>
-          )}
+            <Text style={styles.totalPrice}>
+              Total for your stay
+            </Text>
+          </View>
           
-          <TouchableOpacity style={styles.bookButton}>
+          {checkInDate && checkOutDate && (
+            <TouchableOpacity style={styles.bookButton}>
             <Text style={styles.bookButtonText}>Reserve</Text>
           </TouchableOpacity>
+          )}
         </View>
       )}
     </View>
