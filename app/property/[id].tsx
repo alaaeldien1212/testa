@@ -1445,7 +1445,7 @@ export default function PropertyDetailsScreen() {
         <View style={styles.priceSection}>
           <View style={styles.priceContainer}>
             <Text style={styles.price}>
-              ${calculatePrice()}
+              ${Math.round(calculatePrice())}
             </Text>
             <Text style={styles.durationDisplay}>
               {formatDuration()}

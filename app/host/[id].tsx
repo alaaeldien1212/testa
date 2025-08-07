@@ -120,14 +120,15 @@ export default function HostProfileScreen() {
         .select('id')
         .eq('follower_id', user.id)
         .eq('host_id', hostId)
-        .single();
+        .maybeSingle();
 
-      if (!error && data) {
+      if (data) {
         setIsFollowing(true);
+      } else {
+        setIsFollowing(false);
       }
     } catch (error) {
-      // User is not following this host
-      setIsFollowing(false);
+      console.error('Error checking follow status:', error);
     }
   };
 

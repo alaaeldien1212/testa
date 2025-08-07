@@ -741,11 +741,15 @@ export const fetchKYCVerificationDetail = async (verificationId: string): Promis
       .from('kyc_verifications')
       .select('*')
       .eq('id', verificationId)
-      .single();
+      .maybeSingle();
 
     if (kycError) {
       console.error('Error fetching KYC verification:', kycError);
       throw kycError;
+    }
+
+    if (!kycData) {
+      throw new Error('KYC verification not found');
     }
 
     console.log('KYC Data fetched:', kycData);
@@ -755,11 +759,15 @@ export const fetchKYCVerificationDetail = async (verificationId: string): Promis
       .from('profiles')
       .select('*')
       .eq('id', kycData.user_id)
-      .single();
+      .maybeSingle();
 
     if (userError) {
       console.error('Error fetching user profile:', userError);
       throw userError;
+    }
+
+    if (!userProfile) {
+      throw new Error('User profile not found');
     }
 
     console.log('User profile fetched:', userProfile);
