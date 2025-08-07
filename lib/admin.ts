@@ -148,7 +148,35 @@ export const fetchKYCVerifications = async (): Promise<KYCVerification[]> => {
  */
 export const approveKYCVerification = async (verificationId: string, adminUserId: string): Promise<void> => {
   try {
-    const { error } = await supabase
+    // Get the user ID from the verification first
+    const { data: verification, error: fetchError } = await supabase
+      .from('kyc_verifications')
+      .select('user_id')
+      .eq('id', verificationId)
+      .single();
+
+    if (fetchError) {
+      console.error('Error fetching verification:', fetchError);
+      throw fetchError;
+    }
+
+    // Update user's verification status first
+    const { error: profileError } = await supabase
+      .from('profiles')
+      .update({
+        is_verified: true,
+        kyc_status: 'verified',
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', verification.user_id);
+
+    if (profileError) {
+      console.error('Error updating user profile:', profileError);
+      throw profileError;
+    }
+
+    // Then update KYC verification status
+    const { error: kycError } = await supabase
       .from('kyc_verifications')
       .update({
         status: 'approved',
@@ -157,9 +185,9 @@ export const approveKYCVerification = async (verificationId: string, adminUserId
       })
       .eq('id', verificationId);
 
-    if (error) {
-      console.error('Error approving KYC verification:', error);
-      throw error;
+    if (kycError) {
+      console.error('Error updating KYC verification:', kycError);
+      throw kycError;
     }
   } catch (error) {
     console.error('Error in approveKYCVerification:', error);
@@ -341,6 +369,59 @@ export const fetchUserProfile = async (userId: string): Promise<UserProfile> => 
       .limit(1)
       .single();
 
+    // Generate signed URLs for documents if they exist
+    let idFrontUrl = kycData?.id_front_url || '';
+    let idBackUrl = kycData?.id_back_url || '';
+    let selfieUrl = kycData?.selfie_url || '';
+
+    if (kycData?.id_front_url) {
+      try {
+        const filePath = kycData.id_front_url.replace(/^https:\/\/[^\/]+\/storage\/v1\/object\/public\/kyc-documents\//, '');
+        const { data: idFrontData } = await supabase.storage
+          .from('kyc-documents')
+          .createSignedUrl(filePath, 3600); // 1 hour expiry
+        if (idFrontData?.signedUrl) {
+          idFrontUrl = idFrontData.signedUrl;
+          console.log('Generated signed URL for ID front:', idFrontUrl);
+        }
+      } catch (error) {
+        console.error('Error getting signed URL for ID front:', error);
+        // Keep the original URL as fallback
+      }
+    }
+
+    if (kycData?.id_back_url) {
+      try {
+        const filePath = kycData.id_back_url.replace(/^https:\/\/[^\/]+\/storage\/v1\/object\/public\/kyc-documents\//, '');
+        const { data: idBackData } = await supabase.storage
+          .from('kyc-documents')
+          .createSignedUrl(filePath, 3600); // 1 hour expiry
+        if (idBackData?.signedUrl) {
+          idBackUrl = idBackData.signedUrl;
+          console.log('Generated signed URL for ID back:', idBackUrl);
+        }
+      } catch (error) {
+        console.error('Error getting signed URL for ID back:', error);
+        // Keep the original URL as fallback
+      }
+    }
+
+    if (kycData?.selfie_url) {
+      try {
+        const filePath = kycData.selfie_url.replace(/^https:\/\/[^\/]+\/storage\/v1\/object\/public\/kyc-documents\//, '');
+        const { data: selfieData } = await supabase.storage
+          .from('kyc-documents')
+          .createSignedUrl(filePath, 3600); // 1 hour expiry
+        if (selfieData?.signedUrl) {
+          selfieUrl = selfieData.signedUrl;
+          console.log('Generated signed URL for selfie:', selfieUrl);
+        }
+      } catch (error) {
+        console.error('Error getting signed URL for selfie:', error);
+        // Keep the original URL as fallback
+      }
+    }
+
     // Get user's listings (if they're a host)
     const { data: listings, error: listingsError } = await supabase
       .from('listings')
@@ -404,10 +485,10 @@ export const fetchUserProfile = async (userId: string): Promise<UserProfile> => 
       totalSpent,
       status: 'active', // TODO: Add status field to profiles table
       documents: {
-        idFront: kycData?.id_front_url,
-        idBack: kycData?.id_back_url,
-        selfie: kycData?.selfie_url,
-        idType: kycData?.id_type,
+        idFront: idFrontUrl,
+        idBack: idBackUrl,
+        selfie: selfieUrl,
+        idType: kycData?.id_type || '',
       },
       listings: listings?.map(listing => ({
         id: listing.id,
@@ -543,6 +624,248 @@ export const banUser = async (userId: string, reason: string): Promise<void> => 
     }
   } catch (error) {
     console.error('Error in banUser:', error);
+    throw error;
+  }
+};
+
+export interface KYCVerificationDetail {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  userAvatar?: string;
+  submittedDate: string;
+  status: 'pending' | 'approved' | 'rejected';
+  idType: 'passport' | 'drivers_license' | 'national_id';
+  personalInfo: {
+    firstName: string;
+    lastName: string;
+    phoneNumber: string;
+    address: string;
+    city: string;
+    country: string;
+    postalCode: string;
+    dateOfBirth?: string;
+  };
+  documents: {
+    idFront: string;
+    idBack?: string;
+    selfie: string;
+  };
+  reviewedBy?: string;
+  reviewedDate?: string;
+  rejectionReason?: string;
+  notes?: string;
+  riskScore?: number;
+  verificationChecks: {
+    documentQuality: 'pass' | 'fail' | 'pending';
+    faceMatch: 'pass' | 'fail' | 'pending';
+    addressVerification: 'pass' | 'fail' | 'pending';
+    duplicateCheck: 'pass' | 'fail' | 'pending';
+  };
+}
+
+/**
+ * List all KYC verifications (for debugging)
+ */
+export const listAllKYCVerifications = async () => {
+  try {
+    const { data, error } = await supabase
+      .from('kyc_verifications')
+      .select('*')
+      .order('submitted_at', { ascending: false });
+
+    if (error) {
+      console.error('Error listing KYC verifications:', error);
+      throw error;
+    }
+
+    console.log('All KYC verifications:', data);
+    return data;
+  } catch (error) {
+    console.error('Error in listAllKYCVerifications:', error);
+    throw error;
+  }
+};
+
+/**
+ * Create a test KYC verification (for debugging)
+ */
+export const createTestKYCVerification = async (userId: string) => {
+  try {
+    const testVerification = {
+      user_id: userId,
+      status: 'pending',
+      id_type: 'passport',
+      first_name: 'Test',
+      last_name: 'User',
+      phone_number: '+1234567890',
+      address: '123 Test Street',
+      city: 'Test City',
+      country: 'United States',
+      postal_code: '12345',
+      id_front_url: 'https://images.pexels.com/photos/6801648/pexels-photo-6801648.jpeg?auto=compress&cs=tinysrgb&w=800',
+      id_back_url: 'https://images.pexels.com/photos/6801648/pexels-photo-6801648.jpeg?auto=compress&cs=tinysrgb&w=800',
+      selfie_url: 'https://images.pexels.com/photos/1181686/pexels-photo-1181686.jpeg?auto=compress&cs=tinysrgb&w=800',
+      submitted_at: new Date().toISOString(),
+    };
+
+    const { data, error } = await supabase
+      .from('kyc_verifications')
+      .insert([testVerification])
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error creating test KYC verification:', error);
+      throw error;
+    }
+
+    console.log('Test KYC verification created:', data);
+    return data;
+  } catch (error) {
+    console.error('Error in createTestKYCVerification:', error);
+    throw error;
+  }
+};
+
+/**
+ * Fetch KYC verification details by ID
+ */
+export const fetchKYCVerificationDetail = async (verificationId: string): Promise<KYCVerificationDetail> => {
+  try {
+    console.log('Fetching KYC verification details for ID:', verificationId);
+    
+    // Get KYC verification details
+    const { data: kycData, error: kycError } = await supabase
+      .from('kyc_verifications')
+      .select('*')
+      .eq('id', verificationId)
+      .single();
+
+    if (kycError) {
+      console.error('Error fetching KYC verification:', kycError);
+      throw kycError;
+    }
+
+    console.log('KYC Data fetched:', kycData);
+
+    // Get user profile
+    const { data: userProfile, error: userError } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', kycData.user_id)
+      .single();
+
+    if (userError) {
+      console.error('Error fetching user profile:', userError);
+      throw userError;
+    }
+
+    console.log('User profile fetched:', userProfile);
+
+    // For now, use the direct URLs since they seem to be working
+    // The documents are being uploaded successfully as we can see from the logs
+    let idFrontUrl = kycData.id_front_url || '';
+    let idBackUrl = kycData.id_back_url || '';
+    let selfieUrl = kycData.selfie_url || '';
+
+    // Try to get signed URLs if the documents exist
+    if (kycData.id_front_url) {
+      try {
+        // Extract the file path from the URL
+        const filePath = kycData.id_front_url.replace(/^.*\/kyc-documents\//, '');
+        const { data: idFrontData } = await supabase.storage
+          .from('kyc-documents')
+          .createSignedUrl(filePath, 3600); // 1 hour expiry
+        if (idFrontData?.signedUrl) {
+          idFrontUrl = idFrontData.signedUrl;
+          console.log('Generated signed URL for ID front:', idFrontData.signedUrl);
+        }
+      } catch (error) {
+        console.error('Error getting signed URL for ID front:', error);
+        // Keep the original URL as fallback
+      }
+    }
+
+    if (kycData.id_back_url) {
+      try {
+        // Extract the file path from the URL
+        const filePath = kycData.id_back_url.replace(/^.*\/kyc-documents\//, '');
+        const { data: idBackData } = await supabase.storage
+          .from('kyc-documents')
+          .createSignedUrl(filePath, 3600); // 1 hour expiry
+        if (idBackData?.signedUrl) {
+          idBackUrl = idBackData.signedUrl;
+          console.log('Generated signed URL for ID back:', idBackData.signedUrl);
+        }
+      } catch (error) {
+        console.error('Error getting signed URL for ID back:', error);
+        // Keep the original URL as fallback
+      }
+    }
+
+    if (kycData.selfie_url) {
+      try {
+        // Extract the file path from the URL
+        const filePath = kycData.selfie_url.replace(/^.*\/kyc-documents\//, '');
+        const { data: selfieData } = await supabase.storage
+          .from('kyc-documents')
+          .createSignedUrl(filePath, 3600); // 1 hour expiry
+        if (selfieData?.signedUrl) {
+          selfieUrl = selfieData.signedUrl;
+          console.log('Generated signed URL for selfie:', selfieData.signedUrl);
+        }
+      } catch (error) {
+        console.error('Error getting signed URL for selfie:', error);
+        // Keep the original URL as fallback
+      }
+    }
+
+    // Transform data to match interface
+    const verificationDetail: KYCVerificationDetail = {
+      id: kycData.id,
+      userId: kycData.user_id,
+      userName: userProfile.name || 'Unknown User',
+      userEmail: userProfile.email || '',
+      userAvatar: userProfile.avatar_url,
+      submittedDate: new Date(kycData.submitted_at).toISOString().split('T')[0],
+      status: kycData.status,
+      idType: kycData.id_type,
+      personalInfo: {
+        firstName: kycData.first_name || '',
+        lastName: kycData.last_name || '',
+        phoneNumber: kycData.phone_number || '',
+        address: kycData.address || '',
+        city: kycData.city || '',
+        country: kycData.country || '',
+        postalCode: kycData.postal_code || '',
+        dateOfBirth: kycData.date_of_birth,
+      },
+      documents: {
+        idFront: idFrontUrl,
+        idBack: idBackUrl,
+        selfie: selfieUrl,
+      },
+      reviewedBy: kycData.reviewed_by,
+      reviewedDate: kycData.reviewed_at ? new Date(kycData.reviewed_at).toISOString().split('T')[0] : undefined,
+      rejectionReason: kycData.rejection_reason,
+      notes: kycData.notes,
+      riskScore: kycData.risk_score,
+      verificationChecks: {
+        documentQuality: kycData.document_quality || 'pending',
+        faceMatch: kycData.face_match || 'pending',
+        addressVerification: kycData.address_verification || 'pending',
+        duplicateCheck: kycData.duplicate_check || 'pending',
+      },
+    };
+
+    console.log('Transformed verification detail:', verificationDetail);
+    console.log('Documents:', verificationDetail.documents);
+
+    return verificationDetail;
+  } catch (error) {
+    console.error('Error in fetchKYCVerificationDetail:', error);
     throw error;
   }
 }; 

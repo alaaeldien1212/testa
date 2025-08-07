@@ -30,7 +30,7 @@ VALUES
   (
     'kyc-documents',
     'kyc-documents',
-    false,
+    true,
     10485760, -- 10MB limit
     ARRAY['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
   ),

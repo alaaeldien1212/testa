@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert } from 'react-native';
 import { router } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
@@ -18,6 +18,8 @@ export default function KYCVerificationScreen() {
   const { theme } = useTheme();
   const { user } = useAuth();
   const [currentStep, setCurrentStep] = useState<KYCStep>('country');
+  const [loading, setLoading] = useState(false);
+  const [existingVerification, setExistingVerification] = useState<any>(null);
   
   // Step 1: Country
   const [selectedCountry, setSelectedCountry] = useState<string>('');
@@ -39,12 +41,75 @@ export default function KYCVerificationScreen() {
     selfie: null as string | null,
   });
 
+  // Check for existing verification on component mount
+  useEffect(() => {
+    if (user?.id) {
+      checkExistingVerification();
+    }
+  }, [user?.id]);
+
   const steps = [
     { id: 'country', title: 'Country', icon: Globe },
     { id: 'personal', title: 'Personal Info', icon: User },
     { id: 'documents', title: 'Documents', icon: FileCheck },
     { id: 'review', title: 'Review', icon: ChevronRight },
   ];
+
+  // Check for existing KYC verification
+  const checkExistingVerification = async () => {
+    if (!user?.id) return;
+    
+    try {
+      const { data, error } = await supabase
+        .from('kyc_verifications')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('submitted_at', { ascending: false })
+        .limit(1)
+        .single();
+
+      if (error && error.code !== 'PGRST116') { // PGRST116 = no rows returned
+        console.error('Error checking existing verification:', error);
+        return;
+      }
+
+      if (data) {
+        setExistingVerification(data);
+        console.log('Existing verification found:', data);
+        
+        // If approved, prevent submission
+        if (data.status === 'approved') {
+          Alert.alert(
+            'Verification Already Approved',
+            'Your KYC verification has already been approved. You cannot submit another verification.',
+            [{ text: 'OK', onPress: () => router.back() }]
+          );
+          return;
+        }
+        
+        // If pending, prevent submission
+        if (data.status === 'pending') {
+          Alert.alert(
+            'Verification Pending',
+            'You already have a KYC verification pending review. Please wait for admin approval.',
+            [{ text: 'OK', onPress: () => router.back() }]
+          );
+          return;
+        }
+        
+        // If rejected, allow resubmission
+        if (data.status === 'rejected') {
+          Alert.alert(
+            'Previous Verification Rejected',
+            'Your previous KYC verification was rejected. You can submit a new verification with updated documents.',
+            [{ text: 'Continue', onPress: () => {} }]
+          );
+        }
+      }
+    } catch (error) {
+      console.error('Error checking existing verification:', error);
+    }
+  };
 
   const countries = [
     { code: 'AF', name: 'Afghanistan', flag: '🇦🇫', phoneCode: '+93' },
@@ -338,6 +403,9 @@ export default function KYCVerificationScreen() {
   const submitKYCVerification = async () => {
     console.log('Starting KYC verification submission...');
     
+    if (loading) return;
+    setLoading(true);
+    
     try {
       if (!user?.id) {
         console.error('User not authenticated');
@@ -375,19 +443,38 @@ export default function KYCVerificationScreen() {
 
       console.log('Submitting KYC verification:', verificationData);
 
-      // Insert into kyc_verifications table
-      const { data, error } = await supabase
-        .from('kyc_verifications')
-        .insert([verificationData])
-        .select()
-        .single();
-
-      if (error) {
-        console.error('KYC submission error:', error);
-        throw error;
+      let result;
+      
+      // If there's an existing rejected verification, update it
+      if (existingVerification && existingVerification.status === 'rejected') {
+        console.log('Updating existing rejected verification:', existingVerification.id);
+        
+        result = await supabase
+          .from('kyc_verifications')
+          .update({
+            ...verificationData,
+            rejection_reason: null, // Clear rejection reason
+            reviewed_by: null, // Clear reviewer
+            reviewed_at: null, // Clear review date
+          })
+          .eq('id', existingVerification.id)
+          .select()
+          .single();
+      } else {
+        // Insert new verification
+        result = await supabase
+          .from('kyc_verifications')
+          .insert([verificationData])
+          .select()
+          .single();
       }
 
-      console.log('KYC verification submitted successfully:', data);
+      if (result.error) {
+        console.error('KYC submission error:', result.error);
+        throw result.error;
+      }
+
+      console.log('KYC verification submitted successfully:', result.data);
 
       // Update user's KYC status to pending
       const { error: profileError } = await supabase
@@ -412,9 +499,11 @@ export default function KYCVerificationScreen() {
       console.error('Error submitting KYC verification:', error);
       Alert.alert(
         'Submission Failed',
-        `There was an error submitting your verification: ${error.message || 'Unknown error'}. Please try again.`,
+        `There was an error submitting your verification: ${error instanceof Error ? error.message : 'Unknown error'}. Please try again.`,
         [{ text: 'OK' }]
       );
+    } finally {
+      setLoading(false);
     }
   };
 

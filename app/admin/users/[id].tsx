@@ -722,75 +722,114 @@ export default function AdminUserProfileScreen() {
     </View>
   );
 
-  const renderDocumentsTab = () => (
-    <View style={styles.tabContent}>
-      <View style={styles.documentsGrid}>
-        {userProfile?.documents.idFront && (
-          <View style={styles.documentCard}>
-            <View style={styles.documentHeader}>
-              <Text style={styles.documentTitle}>ID Front ({userProfile.documents.idType})</Text>
-              {getKYCStatusIcon(userProfile.kycStatus)}
+  const renderDocumentsTab = () => {
+    if (!userProfile) return null;
+    
+    console.log('Rendering documents tab for user profile:', userProfile);
+    console.log('User documents:', userProfile.documents);
+    
+    // Check if documents exist and have valid URLs
+    const hasIdFront = userProfile.documents?.idFront && userProfile.documents.idFront !== '';
+    const hasIdBack = userProfile.documents?.idBack && userProfile.documents.idBack !== '';
+    const hasSelfie = userProfile.documents?.selfie && userProfile.documents.selfie !== '';
+    
+    console.log('Document availability:', { hasIdFront, hasIdBack, hasSelfie });
+    console.log('Document URLs:', {
+      idFront: userProfile.documents?.idFront,
+      idBack: userProfile.documents?.idBack,
+      selfie: userProfile.documents?.selfie
+    });
+    
+    return (
+      <View style={styles.tabContent}>
+        <View style={styles.documentsGrid}>
+          {hasIdFront && (
+            <View style={styles.documentCard}>
+              <View style={styles.documentHeader}>
+                <Text style={styles.documentTitle}>ID Front ({userProfile.documents.idType || 'Unknown'})</Text>
+                {getKYCStatusIcon(userProfile.kycStatus)}
+              </View>
+              <TouchableOpacity onPress={() => setSelectedImage(userProfile.documents.idFront!)}>
+                <Image 
+                  source={{ uri: userProfile.documents.idFront }} 
+                  style={styles.documentImage}
+                  resizeMode="contain"
+                  onError={(error) => console.log('Image loading error for ID Front:', error)}
+                  onLoad={() => console.log('Image loaded successfully for ID Front')}
+                />
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={styles.viewFullButton}
+                onPress={() => setSelectedImage(userProfile.documents.idFront!)}
+              >
+                <ZoomIn size={16} color={theme.text} />
+                <Text style={styles.viewFullButtonText}>View Full Size</Text>
+              </TouchableOpacity>
             </View>
-            <TouchableOpacity onPress={() => setSelectedImage(userProfile.documents.idFront!)}>
-              <Image source={{ uri: userProfile.documents.idFront }} style={styles.documentImage} />
-            </TouchableOpacity>
-            <TouchableOpacity 
-              style={styles.viewFullButton}
-              onPress={() => setSelectedImage(userProfile.documents.idFront!)}
-            >
-              <ZoomIn size={16} color={theme.text} />
-              <Text style={styles.viewFullButtonText}>View Full Size</Text>
-            </TouchableOpacity>
-          </View>
-        )}
+          )}
 
-        {userProfile?.documents.idBack && (
-          <View style={styles.documentCard}>
-            <View style={styles.documentHeader}>
-              <Text style={styles.documentTitle}>ID Back</Text>
-              {getKYCStatusIcon(userProfile.kycStatus)}
+          {hasIdBack && (
+            <View style={styles.documentCard}>
+              <View style={styles.documentHeader}>
+                <Text style={styles.documentTitle}>ID Back</Text>
+                {getKYCStatusIcon(userProfile.kycStatus)}
+              </View>
+              <TouchableOpacity onPress={() => setSelectedImage(userProfile.documents.idBack!)}>
+                <Image 
+                  source={{ uri: userProfile.documents.idBack }} 
+                  style={styles.documentImage}
+                  resizeMode="contain"
+                  onError={(error) => console.log('Image loading error for ID Back:', error)}
+                  onLoad={() => console.log('Image loaded successfully for ID Back')}
+                />
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={styles.viewFullButton}
+                onPress={() => setSelectedImage(userProfile.documents.idBack!)}
+              >
+                <ZoomIn size={16} color={theme.text} />
+                <Text style={styles.viewFullButtonText}>View Full Size</Text>
+              </TouchableOpacity>
             </View>
-            <TouchableOpacity onPress={() => setSelectedImage(userProfile.documents.idBack!)}>
-              <Image source={{ uri: userProfile.documents.idBack }} style={styles.documentImage} />
-            </TouchableOpacity>
-            <TouchableOpacity 
-              style={styles.viewFullButton}
-              onPress={() => setSelectedImage(userProfile.documents.idBack!)}
-            >
-              <ZoomIn size={16} color={theme.text} />
-              <Text style={styles.viewFullButtonText}>View Full Size</Text>
-            </TouchableOpacity>
-          </View>
-        )}
+          )}
 
-        {userProfile?.documents.selfie && (
-          <View style={styles.documentCard}>
-            <View style={styles.documentHeader}>
-              <Text style={styles.documentTitle}>Selfie Verification</Text>
-              {getKYCStatusIcon(userProfile.kycStatus)}
+          {hasSelfie && (
+            <View style={styles.documentCard}>
+              <View style={styles.documentHeader}>
+                <Text style={styles.documentTitle}>Selfie Verification</Text>
+                {getKYCStatusIcon(userProfile.kycStatus)}
+              </View>
+              <TouchableOpacity onPress={() => setSelectedImage(userProfile.documents.selfie!)}>
+                <Image 
+                  source={{ uri: userProfile.documents.selfie }} 
+                  style={styles.documentImage}
+                  resizeMode="contain"
+                  onError={(error) => console.log('Image loading error for Selfie:', error)}
+                  onLoad={() => console.log('Image loaded successfully for Selfie')}
+                />
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={styles.viewFullButton}
+                onPress={() => setSelectedImage(userProfile.documents.selfie!)}
+              >
+                <ZoomIn size={16} color={theme.text} />
+                <Text style={styles.viewFullButtonText}>View Full Size</Text>
+              </TouchableOpacity>
             </View>
-            <TouchableOpacity onPress={() => setSelectedImage(userProfile.documents.selfie!)}>
-              <Image source={{ uri: userProfile.documents.selfie }} style={styles.documentImage} />
-            </TouchableOpacity>
-            <TouchableOpacity 
-              style={styles.viewFullButton}
-              onPress={() => setSelectedImage(userProfile.documents.selfie!)}
-            >
-              <ZoomIn size={16} color={theme.text} />
-              <Text style={styles.viewFullButtonText}>View Full Size</Text>
-            </TouchableOpacity>
-          </View>
-        )}
+          )}
 
-        {!userProfile?.documents.idFront && !userProfile?.documents.idBack && !userProfile?.documents.selfie && (
-          <View style={styles.emptyState}>
-            <FileText size={48} color={theme.textSecondary} />
-            <Text style={styles.emptyText}>No documents uploaded yet</Text>
-          </View>
-        )}
+          {!hasIdFront && !hasIdBack && !hasSelfie && (
+            <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 }}>
+              <FileText size={48} color={theme.textSecondary} />
+              <Text style={{ color: theme.text, fontSize: 16, textAlign: 'center', marginTop: 10 }}>
+                No documents uploaded yet
+              </Text>
+            </View>
+          )}
+        </View>
       </View>
-    </View>
-  );
+    );
+  };
 
   const renderListingsTab = () => (
     <View style={styles.tabContent}>

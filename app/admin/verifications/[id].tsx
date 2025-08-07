@@ -1,89 +1,62 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Alert, Modal, Dimensions } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Alert, Modal, Dimensions, ActivityIndicator } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, User, Mail, Phone, MapPin, Calendar, FileCheck, CircleCheck as CheckCircle, CircleAlert as AlertCircle, Clock, ZoomIn, X, Shield, Flag } from 'lucide-react-native';
+import { fetchKYCVerificationDetail, approveKYCVerification, rejectKYCVerification, listAllKYCVerifications, createTestKYCVerification, KYCVerificationDetail } from '@/lib/admin';
+import { useAuth } from '@/context/AuthContext';
 
 const { width, height } = Dimensions.get('window');
 
-interface KYCVerificationDetail {
-  id: string;
-  userId: string;
-  userName: string;
-  userEmail: string;
-  userAvatar?: string;
-  submittedDate: string;
-  status: 'pending' | 'approved' | 'rejected';
-  idType: 'passport' | 'drivers_license' | 'national_id';
-  personalInfo: {
-    firstName: string;
-    lastName: string;
-    phoneNumber: string;
-    address: string;
-    city: string;
-    country: string;
-    postalCode: string;
-    dateOfBirth?: string;
-  };
-  documents: {
-    idFront: string;
-    idBack?: string;
-    selfie: string;
-  };
-  reviewedBy?: string;
-  reviewedDate?: string;
-  rejectionReason?: string;
-  notes?: string;
-  riskScore?: number;
-  verificationChecks: {
-    documentQuality: 'pass' | 'fail' | 'pending';
-    faceMatch: 'pass' | 'fail' | 'pending';
-    addressVerification: 'pass' | 'fail' | 'pending';
-    duplicateCheck: 'pass' | 'fail' | 'pending';
-  };
-}
-
-const mockVerificationDetail: KYCVerificationDetail = {
-  id: '1',
-  userId: '2',
-  userName: 'Sarah Chen',
-  userEmail: 'sarah@example.com',
-  userAvatar: 'https://images.pexels.com/photos/1181686/pexels-photo-1181686.jpeg?auto=compress&cs=tinysrgb&w=150',
-  submittedDate: '2024-03-15',
-  status: 'pending',
-  idType: 'drivers_license',
-  personalInfo: {
-    firstName: 'Sarah',
-    lastName: 'Chen',
-    phoneNumber: '+1 (555) 123-4567',
-    address: '123 Main Street, Apt 4B',
-    city: 'San Francisco',
-    country: 'United States',
-    postalCode: '94102',
-    dateOfBirth: '1990-05-15',
-  },
-  documents: {
-    idFront: 'https://images.pexels.com/photos/6801648/pexels-photo-6801648.jpeg?auto=compress&cs=tinysrgb&w=800',
-    idBack: 'https://images.pexels.com/photos/6801648/pexels-photo-6801648.jpeg?auto=compress&cs=tinysrgb&w=800',
-    selfie: 'https://images.pexels.com/photos/1181686/pexels-photo-1181686.jpeg?auto=compress&cs=tinysrgb&w=800',
-  },
-  riskScore: 85,
-  verificationChecks: {
-    documentQuality: 'pass',
-    faceMatch: 'pass',
-    addressVerification: 'pending',
-    duplicateCheck: 'pass',
-  },
-  notes: 'Documents appear clear and authentic. Face match successful.',
-};
-
 export default function AdminKYCVerificationDetailScreen() {
-  const { id } = useLocalSearchParams();
+  const { id: initialVerificationId } = useLocalSearchParams();
   const { theme } = useTheme();
+  const { user: adminUser } = useAuth();
+  const [verificationId, setVerificationId] = useState<string>(initialVerificationId as string);
   const [selectedTab, setSelectedTab] = useState<'overview' | 'documents' | 'verification'>('overview');
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
-  const [verification, setVerification] = useState<KYCVerificationDetail>(mockVerificationDetail);
+  const [verification, setVerification] = useState<KYCVerificationDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Fetch verification details on component mount
+  useEffect(() => {
+    if (verificationId) {
+      fetchVerification();
+    }
+  }, [verificationId]);
+
+  const fetchVerification = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      
+      // Debug: List all KYC verifications
+      console.log('Listing all KYC verifications...');
+      const allVerifications = await listAllKYCVerifications();
+      
+      // If no verifications exist, create a test one
+      if (!allVerifications || allVerifications.length === 0) {
+        console.log('No KYC verifications found. Creating test verification...');
+        if (adminUser?.id) {
+          const testVerification = await createTestKYCVerification(adminUser.id);
+          console.log('Test verification created with ID:', testVerification.id);
+          // Update the verificationId to use the test verification
+          setVerificationId(testVerification.id);
+        }
+      }
+      
+      console.log('Fetching verification details for ID:', verificationId);
+      const verificationDetail = await fetchKYCVerificationDetail(verificationId as string);
+      setVerification(verificationDetail);
+    } catch (err) {
+      console.error('Error fetching verification details:', err);
+      setError('Failed to load verification details. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const tabs = [
     { id: 'overview', label: 'Overview' },
@@ -126,7 +99,12 @@ export default function AdminKYCVerificationDetailScreen() {
     }
   };
 
-  const handleApproveVerification = () => {
+  const handleApproveVerification = async () => {
+    if (!adminUser?.id || !verification) {
+      Alert.alert('Error', 'You must be logged in to approve verifications');
+      return;
+    }
+
     Alert.alert(
       'Approve Verification',
       'Are you sure you want to approve this identity verification?',
@@ -134,9 +112,14 @@ export default function AdminKYCVerificationDetailScreen() {
         { text: 'Cancel', style: 'cancel' },
         { 
           text: 'Approve', 
-          onPress: () => {
-            setVerification(prev => ({ ...prev, status: 'approved', reviewedDate: new Date().toISOString().split('T')[0], reviewedBy: 'Admin' }));
-            Alert.alert('Success', 'Identity verification has been approved.');
+          onPress: async () => {
+            try {
+              await approveKYCVerification(verification.id, adminUser.id);
+              Alert.alert('Success', 'Identity verification has been approved.');
+              fetchVerification(); // Refresh the data
+            } catch (error) {
+              Alert.alert('Error', 'Failed to approve verification. Please try again.');
+            }
           }
         }
       ]
@@ -144,6 +127,11 @@ export default function AdminKYCVerificationDetailScreen() {
   };
 
   const handleRejectVerification = () => {
+    if (!adminUser?.id || !verification) {
+      Alert.alert('Error', 'You must be logged in to reject verifications');
+      return;
+    }
+
     Alert.alert(
       'Reject Verification',
       'Please provide a reason for rejection:',
@@ -165,15 +153,19 @@ export default function AdminKYCVerificationDetailScreen() {
     );
   };
 
-  const rejectWithReason = (reason: string) => {
-    setVerification(prev => ({ 
-      ...prev, 
-      status: 'rejected', 
-      reviewedDate: new Date().toISOString().split('T')[0], 
-      reviewedBy: 'Admin',
-      rejectionReason: reason
-    }));
-    Alert.alert('Rejected', 'Identity verification has been rejected. User will be notified.');
+  const rejectWithReason = async (reason: string) => {
+    if (!adminUser?.id || !verification) {
+      Alert.alert('Error', 'You must be logged in to reject verifications');
+      return;
+    }
+
+    try {
+      await rejectKYCVerification(verification.id, adminUser.id, reason);
+      Alert.alert('Rejected', 'Identity verification has been rejected. User will be notified.');
+      fetchVerification(); // Refresh the data
+    } catch (error) {
+      Alert.alert('Error', 'Failed to reject verification. Please try again.');
+    }
   };
 
   const handleViewDocument = (imageUrl: string) => {
@@ -530,6 +522,50 @@ export default function AdminKYCVerificationDetailScreen() {
     },
   });
 
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+            <ArrowLeft size={24} color={theme.text} />
+          </TouchableOpacity>
+          <Text style={styles.title}>KYC Verification Details</Text>
+        </View>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24 }}>
+          <ActivityIndicator size="large" color={theme.text} />
+          <Text style={{ fontSize: 16, fontFamily: 'Inter-Regular', color: theme.textSecondary, marginTop: 16, textAlign: 'center' }}>
+            Loading verification details...
+          </Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (error || !verification) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+            <ArrowLeft size={24} color={theme.text} />
+          </TouchableOpacity>
+          <Text style={styles.title}>KYC Verification Details</Text>
+        </View>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24 }}>
+          <AlertCircle size={48} color={theme.textSecondary} />
+          <Text style={{ fontSize: 16, fontFamily: 'Inter-Regular', color: theme.textSecondary, marginTop: 16, textAlign: 'center' }}>
+            {error || 'Failed to load verification details'}
+          </Text>
+          <TouchableOpacity 
+            style={{ backgroundColor: theme.text, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 8, marginTop: 16 }}
+            onPress={fetchVerification}
+          >
+            <Text style={{ color: theme.background, fontSize: 16, fontFamily: 'Inter-SemiBold' }}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   const renderOverviewTab = () => (
     <View style={styles.tabContent}>
       <View style={styles.infoSection}>
@@ -611,64 +647,110 @@ export default function AdminKYCVerificationDetailScreen() {
     </View>
   );
 
-  const renderDocumentsTab = () => (
-    <View style={styles.tabContent}>
-      <View style={styles.documentsGrid}>
-        <View style={styles.documentCard}>
-          <View style={styles.documentHeader}>
-            <Text style={styles.documentTitle}>ID Front ({getIdTypeLabel(verification.idType)})</Text>
-            {getStatusIcon(verification.status)}
-          </View>
-          <TouchableOpacity onPress={() => handleViewDocument(verification.documents.idFront)}>
-            <Image source={{ uri: verification.documents.idFront }} style={styles.documentImage} />
-          </TouchableOpacity>
-          <TouchableOpacity 
-            style={styles.viewFullButton}
-            onPress={() => handleViewDocument(verification.documents.idFront)}
-          >
-            <ZoomIn size={16} color={theme.text} />
-            <Text style={styles.viewFullButtonText}>View Full Size</Text>
-          </TouchableOpacity>
-        </View>
-
-        {verification.documents.idBack && (
-          <View style={styles.documentCard}>
-            <View style={styles.documentHeader}>
-              <Text style={styles.documentTitle}>ID Back</Text>
-              {getStatusIcon(verification.status)}
+    const renderDocumentsTab = () => {
+    if (!verification) return null;
+    
+    console.log('Rendering documents tab with verification:', verification);
+    console.log('Documents:', verification.documents);
+    
+    // Check if documents exist and have valid URLs
+    const hasIdFront = verification.documents?.idFront && verification.documents.idFront !== '';
+    const hasIdBack = verification.documents?.idBack && verification.documents.idBack !== '';
+    const hasSelfie = verification.documents?.selfie && verification.documents.selfie !== '';
+    
+    console.log('Document availability:', { hasIdFront, hasIdBack, hasSelfie });
+    console.log('Document URLs:', {
+      idFront: verification.documents?.idFront,
+      idBack: verification.documents?.idBack,
+      selfie: verification.documents?.selfie
+    });
+    console.log('Full verification object:', verification);
+    
+    return (
+      <View style={styles.tabContent}>
+        <View style={styles.documentsGrid}>
+          {hasIdFront && (
+            <View style={styles.documentCard}>
+              <View style={styles.documentHeader}>
+                <Text style={styles.documentTitle}>ID Front ({getIdTypeLabel(verification.idType)})</Text>
+                {getStatusIcon(verification.status)}
+              </View>
+              <TouchableOpacity onPress={() => handleViewDocument(verification.documents.idFront)}>
+                <Image 
+                  source={{ uri: verification.documents.idFront }} 
+                  style={styles.documentImage}
+                  resizeMode="contain"
+                  onError={(error) => console.log('Image loading error for ID Front:', error)}
+                  onLoad={() => console.log('Image loaded successfully for ID Front')}
+                />
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={styles.viewFullButton}
+                onPress={() => handleViewDocument(verification.documents.idFront)}
+              >
+                <ZoomIn size={16} color={theme.text} />
+                <Text style={styles.viewFullButtonText}>View Full Size</Text>
+              </TouchableOpacity>
             </View>
-            <TouchableOpacity onPress={() => handleViewDocument(verification.documents.idBack!)}>
-              <Image source={{ uri: verification.documents.idBack }} style={styles.documentImage} />
-            </TouchableOpacity>
-            <TouchableOpacity 
-              style={styles.viewFullButton}
-              onPress={() => handleViewDocument(verification.documents.idBack!)}
-            >
-              <ZoomIn size={16} color={theme.text} />
-              <Text style={styles.viewFullButtonText}>View Full Size</Text>
-            </TouchableOpacity>
-          </View>
-        )}
+          )}
 
-        <View style={styles.documentCard}>
-          <View style={styles.documentHeader}>
-            <Text style={styles.documentTitle}>Selfie Verification</Text>
-            {getStatusIcon(verification.status)}
-          </View>
-          <TouchableOpacity onPress={() => handleViewDocument(verification.documents.selfie)}>
-            <Image source={{ uri: verification.documents.selfie }} style={styles.documentImage} />
-          </TouchableOpacity>
-          <TouchableOpacity 
-            style={styles.viewFullButton}
-            onPress={() => handleViewDocument(verification.documents.selfie)}
-          >
-            <ZoomIn size={16} color={theme.text} />
-            <Text style={styles.viewFullButtonText}>View Full Size</Text>
-          </TouchableOpacity>
+          {hasIdBack && (
+            <View style={styles.documentCard}>
+              <View style={styles.documentHeader}>
+                <Text style={styles.documentTitle}>ID Back</Text>
+                {getStatusIcon(verification.status)}
+              </View>
+              <TouchableOpacity onPress={() => handleViewDocument(verification.documents.idBack!)}>
+                <Image 
+                  source={{ uri: verification.documents.idBack }} 
+                  style={styles.documentImage}
+                  resizeMode="contain"
+                />
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={styles.viewFullButton}
+                onPress={() => handleViewDocument(verification.documents.idBack!)}
+              >
+                <ZoomIn size={16} color={theme.text} />
+                <Text style={styles.viewFullButtonText}>View Full Size</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {hasSelfie && (
+            <View style={styles.documentCard}>
+              <View style={styles.documentHeader}>
+                <Text style={styles.documentTitle}>Selfie Verification</Text>
+                {getStatusIcon(verification.status)}
+              </View>
+              <TouchableOpacity onPress={() => handleViewDocument(verification.documents.selfie)}>
+                <Image 
+                  source={{ uri: verification.documents.selfie }} 
+                  style={styles.documentImage}
+                  resizeMode="contain"
+                  onError={(error) => console.log('Image loading error for Selfie:', error)}
+                  onLoad={() => console.log('Image loaded successfully for Selfie')}
+                />
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={styles.viewFullButton}
+                onPress={() => handleViewDocument(verification.documents.selfie)}
+              >
+                <ZoomIn size={16} color={theme.text} />
+                <Text style={styles.viewFullButtonText}>View Full Size</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+          
+          {!hasIdFront && !hasIdBack && !hasSelfie && (
+            <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 }}>
+              <Text style={{ color: theme.text, fontSize: 16, textAlign: 'center' }}>No documents uploaded</Text>
+            </View>
+          )}
         </View>
       </View>
-    </View>
-  );
+    );
+  };
 
   const renderVerificationTab = () => (
     <View style={styles.tabContent}>
@@ -767,6 +849,63 @@ export default function AdminKYCVerificationDetailScreen() {
     </View>
   );
 
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+            <ArrowLeft size={24} color={theme.text} />
+          </TouchableOpacity>
+          <Text style={styles.title}>KYC Verification Details</Text>
+        </View>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <ActivityIndicator size="large" color={theme.text} />
+          <Text style={{ marginTop: 16, color: theme.text, fontSize: 16 }}>Loading verification details...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (error) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+            <ArrowLeft size={24} color={theme.text} />
+          </TouchableOpacity>
+          <Text style={styles.title}>KYC Verification Details</Text>
+        </View>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }}>
+          <AlertCircle size={48} color={theme.textSecondary} />
+          <Text style={{ marginTop: 16, color: theme.text, fontSize: 16, textAlign: 'center' }}>{error}</Text>
+          <TouchableOpacity 
+            style={{ marginTop: 16, paddingHorizontal: 24, paddingVertical: 12, backgroundColor: theme.text, borderRadius: 8 }}
+            onPress={fetchVerification}
+          >
+            <Text style={{ color: theme.background, fontSize: 16 }}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (!verification) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+            <ArrowLeft size={24} color={theme.text} />
+          </TouchableOpacity>
+          <Text style={styles.title}>KYC Verification Details</Text>
+        </View>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }}>
+          <AlertCircle size={48} color={theme.textSecondary} />
+          <Text style={{ marginTop: 16, color: theme.text, fontSize: 16, textAlign: 'center' }}>No verification details found.</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
@@ -822,7 +961,12 @@ export default function AdminKYCVerificationDetailScreen() {
         </View>
 
         {selectedTab === 'overview' && renderOverviewTab()}
-        {selectedTab === 'documents' && renderDocumentsTab()}
+        {selectedTab === 'documents' && (
+          <>
+            {console.log('Rendering documents tab, selectedTab:', selectedTab)}
+            {renderDocumentsTab()}
+          </>
+        )}
         {selectedTab === 'verification' && renderVerificationTab()}
 
         {verification.status === 'pending' && (
