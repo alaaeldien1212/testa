@@ -477,6 +477,9 @@ export default function AdminVerificationsScreen() {
           <View style={styles.verificationsList}>
             {filteredVerifications.map((verification) => (
               <View key={verification.id} style={styles.verificationCard}>
+               <TouchableOpacity
+                 onPress={() => router.push(`/admin/verifications/${verification.id}`)}
+               >
                 <View style={styles.verificationHeader}>
                   <View style={styles.userInfo}>
                     {verification.userAvatar ? (
@@ -540,6 +543,7 @@ export default function AdminVerificationsScreen() {
                     <Text style={styles.documentLabel}>Selfie</Text>
                   </View>
                 </View>
+               </TouchableOpacity>
 
                 <View style={styles.verificationActions}>
                   {verification.status === 'pending' ? (
@@ -560,7 +564,7 @@ export default function AdminVerificationsScreen() {
                   ) : (
                     <TouchableOpacity 
                       style={[styles.actionButton, styles.viewButton]}
-                      onPress={() => router.push(`/admin/verifications/${verification.id}`)}
+                     onPress={() => router.push(`/admin/verifications/${verification.id}`)}
                     >
                       <Text style={styles.actionButtonText}>View Details</Text>
                     </TouchableOpacity>
