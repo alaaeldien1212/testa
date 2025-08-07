@@ -1058,6 +1058,79 @@ export default function PropertyDetailsScreen() {
           </View>
         </View>
 
+        {checkInDate && checkOutDate && (
+          <View style={styles.quickAddHours}>
+            <Text style={styles.quickAddTitle}>Add Extra Hours</Text>
+            <Text style={styles.quickAddDescription}>
+              Extend your booking with extra hours
+            </Text>
+            <View style={styles.quickAddOptions}>
+              <TouchableOpacity 
+                style={[
+                  styles.quickAddOption, 
+                  selectedExtraHours === 4 && styles.quickAddOptionActive
+                ]}
+                onPress={() => handleQuickAddHours(selectedExtraHours === 4 ? 0 : 4)}
+              >
+                <Text style={[
+                  styles.quickAddOptionText,
+                  selectedExtraHours === 4 && styles.quickAddOptionTextActive
+                ]}>
+                  +4 Hours
+                </Text>
+                <Text style={[
+                  styles.quickAddOptionPrice,
+                  selectedExtraHours === 4 && styles.quickAddOptionPriceActive
+                ]}>
+                  +${4 * property.hourlyPricing.fourHours}
+                </Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity 
+                style={[
+                  styles.quickAddOption,
+                  selectedExtraHours === 6 && styles.quickAddOptionActive
+                ]}
+                onPress={() => handleQuickAddHours(selectedExtraHours === 6 ? 0 : 6)}
+              >
+                <Text style={[
+                  styles.quickAddOptionText,
+                  selectedExtraHours === 6 && styles.quickAddOptionTextActive
+                ]}>
+                  +6 Hours
+                </Text>
+                <Text style={[
+                  styles.quickAddOptionPrice,
+                  selectedExtraHours === 6 && styles.quickAddOptionPriceActive
+                ]}>
+                  +${6 * property.hourlyPricing.sixHours}
+                </Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity 
+                style={[
+                  styles.quickAddOption,
+                  selectedExtraHours === 12 && styles.quickAddOptionActive
+                ]}
+                onPress={() => handleQuickAddHours(selectedExtraHours === 12 ? 0 : 12)}
+              >
+                <Text style={[
+                  styles.quickAddOptionText,
+                  selectedExtraHours === 12 && styles.quickAddOptionTextActive
+                ]}>
+                  +12 Hours
+                </Text>
+                <Text style={[
+                  styles.quickAddOptionPrice,
+                  selectedExtraHours === 12 && styles.quickAddOptionPriceActive
+                ]}>
+                  +${12 * property.hourlyPricing.twelveHours}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+
         <View style={styles.content}>
           <View style={styles.titleSection}>
             <Text style={styles.propertyName}>{property.name}</Text>
@@ -1371,77 +1444,6 @@ export default function PropertyDetailsScreen() {
             <Text style={styles.durationDisplay}>
               {formatDuration()}
             </Text>
-            
-            <View style={styles.quickAddHours}>
-              <Text style={styles.quickAddTitle}>Add Extra Hours</Text>
-              <Text style={styles.quickAddDescription}>
-                Extend your booking with extra hours
-              </Text>
-              <View style={styles.quickAddOptions}>
-                <TouchableOpacity 
-                  style={[
-                    styles.quickAddOption, 
-                    selectedExtraHours === 4 && styles.quickAddOptionActive
-                  ]}
-                  onPress={() => handleQuickAddHours(selectedExtraHours === 4 ? 0 : 4)}
-                >
-                  <Text style={[
-                    styles.quickAddOptionText,
-                    selectedExtraHours === 4 && styles.quickAddOptionTextActive
-                  ]}>
-                    +4 Hours
-                  </Text>
-                  <Text style={[
-                    styles.quickAddOptionPrice,
-                    selectedExtraHours === 4 && styles.quickAddOptionPriceActive
-                  ]}>
-                    +${4 * property.hourlyPricing.fourHours}
-                  </Text>
-                </TouchableOpacity>
-                
-                <TouchableOpacity 
-                  style={[
-                    styles.quickAddOption,
-                    selectedExtraHours === 6 && styles.quickAddOptionActive
-                  ]}
-                  onPress={() => handleQuickAddHours(selectedExtraHours === 6 ? 0 : 6)}
-                >
-                  <Text style={[
-                    styles.quickAddOptionText,
-                    selectedExtraHours === 6 && styles.quickAddOptionTextActive
-                  ]}>
-                    +6 Hours
-                  </Text>
-                  <Text style={[
-                    styles.quickAddOptionPrice,
-                    selectedExtraHours === 6 && styles.quickAddOptionPriceActive
-                  ]}>
-                    +${6 * property.hourlyPricing.sixHours}
-                  </Text>
-                </TouchableOpacity>
-                
-                <TouchableOpacity 
-                  style={[
-                    styles.quickAddOption,
-                    selectedExtraHours === 12 && styles.quickAddOptionActive
-                  ]}
-                  onPress={() => handleQuickAddHours(selectedExtraHours === 12 ? 0 : 12)}
-                >
-                  <Text style={[
-                    styles.quickAddOptionText,
-                    selectedExtraHours === 12 && styles.quickAddOptionTextActive
-                  ]}>
-                    +12 Hours
-                  </Text>
-                  <Text style={[
-                    styles.quickAddOptionPrice,
-                    selectedExtraHours === 12 && styles.quickAddOptionPriceActive
-                  ]}>
-                    +${12 * property.hourlyPricing.twelveHours}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
             <Text style={styles.totalPrice}>
               Total for your stay
             </Text>
