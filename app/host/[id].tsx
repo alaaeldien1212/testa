@@ -73,10 +73,16 @@ export default function HostProfileScreen() {
         .from('profiles')
         .select('*')
         .eq('id', hostId)
-        .single();
+        .maybeSingle();
 
       if (profileError) {
         console.error('Direct profile fetch failed:', profileError);
+        setError('Host profile not found');
+        return;
+      }
+
+      if (!profile) {
+        console.log('No profile found for ID:', hostId);
         setError('Host profile not found');
         return;
       }
@@ -484,7 +490,7 @@ export default function HostProfileScreen() {
           {hostProfile.avatar_url ? (
             <Image source={{ uri: hostProfile.avatar_url }} style={styles.avatar} />
           ) : (
-            <View style={styles.avatar}>
+            <View style={[styles.avatar, { alignItems: 'center', justifyContent: 'center' }]}>
               <User size={40} color={theme.textSecondary} />
             </View>
           )}
