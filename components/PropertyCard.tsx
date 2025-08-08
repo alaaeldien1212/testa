@@ -205,17 +205,6 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
           {property.description}
         </Text>
         
-        <TouchableOpacity style={styles.hostSection} onPress={handleHostPress}>
-          {property.hostAvatar ? (
-            <Image source={{ uri: property.hostAvatar }} style={styles.hostAvatar} />
-          ) : (
-            <View style={styles.hostAvatar}>
-              <User size={10} color={theme.textSecondary} />
-            </View>
-          )}
-          <Text style={styles.hostName}>by {property.hostName}</Text>
-        </TouchableOpacity>
-        
         <View style={styles.ratingContainer}>
           <Star size={12} color={theme.text} fill={theme.text} />
           <Text style={styles.ratingText}>
