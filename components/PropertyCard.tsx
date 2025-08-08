@@ -180,17 +180,6 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       fontFamily: 'Inter-SemiBold',
       color: theme.text,
     },
-    contactButton: {
-      backgroundColor: theme.text,
-      paddingHorizontal: 8,
-      paddingVertical: 4,
-      borderRadius: 12,
-    },
-    contactButtonText: {
-      fontSize: 10,
-      fontFamily: 'Inter-SemiBold',
-      color: theme.background,
-    },
   });
 
   return (
@@ -225,10 +214,6 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
             </View>
           )}
           <Text style={styles.hostName}>by {property.hostName}</Text>
-        </TouchableOpacity>
-        
-        <TouchableOpacity style={styles.contactButton} onPress={handleContactHost}>
-          <Text style={styles.contactButtonText}>Contact</Text>
         </TouchableOpacity>
         
         <View style={styles.ratingContainer}>
