@@ -145,7 +145,6 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       fontFamily: 'Inter-Regular',
       color: theme.textSecondary,
       marginBottom: 4,
-      numberOfLines: 1,
     },
     ratingContainer: {
       flexDirection: 'row',
@@ -211,9 +210,6 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       
       <View style={styles.content}>
         <Text style={styles.location}>{property.location}</Text>
-        <Text style={styles.description} numberOfLines={2}>
-          {property.description}
-        </Text>
         
         <View style={styles.ratingContainer}>
           <Star size={12} color={theme.text} fill={theme.text} />
