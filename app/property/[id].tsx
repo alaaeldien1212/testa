@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, Dimensions, Alert, TextInput, ActivityIndicator } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
-import { useRef } from 'react';
 import { useTheme } from '@/context/ThemeContext';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, Heart, Share, Star, MapPin, Wifi, Car, Snowflake, Utensils, MessageCircle, Clock, Users, Cigarette, PawPrint, Music, Volume2, ChevronLeft, ChevronRight } from 'lucide-react-native';
@@ -42,10 +41,28 @@ const createStyles = (theme: any) => StyleSheet.create({
     height: 300,
     position: 'relative',
   },
+  imageScrollView: {
+    width: width,
+    height: 300,
+  },
   image: {
     width: width,
     height: 300,
     backgroundColor: theme.border,
+  },
+  imageNavButton: {
+    position: 'absolute',
+    top: '50%',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    borderRadius: 20,
+    padding: 8,
+    zIndex: 5,
+  },
+  imageNavButtonLeft: {
+    left: 16,
+  },
+  imageNavButtonRight: {
+    right: 16,
   },
   imageIndicator: {
     position: 'absolute',
@@ -767,6 +784,7 @@ export default function PropertyDetailsScreen() {
   const [property, setProperty] = useState<Property | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   useEffect(() => {
     if (id) {
@@ -1115,6 +1133,24 @@ export default function PropertyDetailsScreen() {
     return months;
   };
 
+  const handleImageScroll = (event: any) => {
+    const scrollPosition = event.nativeEvent.contentOffset.x;
+    const imageIndex = Math.round(scrollPosition / width);
+    setCurrentImageIndex(imageIndex);
+  };
+
+  const navigateToImage = (direction: 'prev' | 'next') => {
+    if (!property?.images) return;
+    
+    let newIndex;
+    if (direction === 'prev') {
+      newIndex = currentImageIndex > 0 ? currentImageIndex - 1 : property.images.length - 1;
+    } else {
+      newIndex = currentImageIndex < property.images.length - 1 ? currentImageIndex + 1 : 0;
+    }
+    
+    setCurrentImageIndex(newIndex);
+  };
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -1140,10 +1176,40 @@ export default function PropertyDetailsScreen() {
 
       <ScrollView showsVerticalScrollIndicator={false}>
         <View style={styles.imageContainer}>
-          <Image source={{ uri: property.image }} style={styles.image} />
+          <ScrollView
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            onScroll={handleImageScroll}
+            scrollEventThrottle={16}
+            style={styles.imageScrollView}
+          >
+            {property.images.map((imageUri, index) => (
+              <Image key={index} source={{ uri: imageUri }} style={styles.image} />
+            ))}
+          </ScrollView>
+          
+          {property.images.length > 1 && (
+            <>
+              <TouchableOpacity 
+                style={[styles.imageNavButton, styles.imageNavButtonLeft]}
+                onPress={() => navigateToImage('prev')}
+              >
+                <ChevronLeft size={24} color="#FFFFFF" />
+              </TouchableOpacity>
+              
+              <TouchableOpacity 
+                style={[styles.imageNavButton, styles.imageNavButtonRight]}
+                onPress={() => navigateToImage('next')}
+              >
+                <ChevronRight size={24} color="#FFFFFF" />
+              </TouchableOpacity>
+            </>
+          )}
+          
           <View style={styles.imageIndicator}>
             <Text style={styles.imageIndicatorText}>
-              {selectedImageIndex + 1} / {property.images.length}
+              {currentImageIndex + 1} / {property.images.length}
             </Text>
           </View>
         </View>
