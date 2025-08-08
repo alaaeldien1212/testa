@@ -895,6 +895,7 @@ export interface Property {
   images: string[];
   amenities: string[];
   hostName: string;
+  hostId: string;
   hostAvatar?: string;
   isAvailable: boolean;
   houseRules: {
@@ -950,6 +951,7 @@ export const fetchActiveProperties = async (): Promise<Property[]> => {
       images: listing.images || [],
       amenities: listing.amenities || [],
       hostName: listing.profiles?.name || 'Unknown Host',
+      hostId: listing.user_id,
       hostAvatar: listing.profiles?.avatar_url,
       isAvailable: listing.status === 'active',
       houseRules: {
@@ -1037,6 +1039,7 @@ export const searchProperties = async (filters: {
       images: listing.images || [],
       amenities: listing.amenities || [],
       hostName: listing.profiles?.name || 'Unknown Host',
+      hostId: listing.user_id,
       hostAvatar: listing.profiles?.avatar_url,
       isAvailable: listing.status === 'active',
       houseRules: {
@@ -1396,4 +1399,4 @@ export const debugListings = async () => {
   } catch (error) {
     console.error('Error in debugListings:', error);
   }
-}; 
+};

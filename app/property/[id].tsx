@@ -1486,19 +1486,13 @@ export default function PropertyDetailsScreen() {
           <Text style={styles.sectionTitle}>Reviews ({property.reviews})</Text>
           
           <View style={styles.reviewsList}>
-            {property.reviews > 0 ? (
-              <View style={styles.emptyReviews}>
-                <Text style={styles.emptyReviewsText}>
-                  Reviews feature coming soon!
-                </Text>
-              </View>
-            ) : (
-              <View style={styles.emptyReviews}>
-                <Text style={styles.emptyReviewsText}>
-                  No reviews yet. Be the first to share your experience!
-                </Text>
-              </View>
-            )}
+            <Text style={styles.emptyReviewsText}>
+              {property.reviews > 0 ? (
+                'Reviews feature coming soon!'
+              ) : (
+                'No reviews yet. Be the first to share your experience!'
+              )}
+            </Text>
           </View>
 
           {property.reviews > 3 && (
