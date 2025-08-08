@@ -9,7 +9,7 @@ import { addToFavorites, removeFromFavorites, isListingFavorited } from '@/lib/f
 import { getOrCreateConversation } from '@/lib/messaging';
 
 const { width } = Dimensions.get('window');
-const cardWidth = (width - 80) / 2.5; // Account for padding and gaps to show 2.5 cards
+const cardWidth = (width - 64) / 2.5; // Show 2.5 cards with half of third visible
 const cardHeight = cardWidth; // Make it square
 
 interface PropertyCardProps {
@@ -107,14 +107,14 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       shadowOpacity: 0.1,
       shadowRadius: 8,
       elevation: 4,
-      marginRight: 16,
+      marginRight: 12,
     },
     imageContainer: {
       position: 'relative',
       borderTopLeftRadius: 16,
       borderTopRightRadius: 16,
       overflow: 'hidden',
-      flex: 1,
+      height: cardHeight * 0.65, // 65% for image
     },
     image: {
       width: '100%',
@@ -123,15 +123,15 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
     },
     favoriteButton: {
       position: 'absolute',
-      top: 12,
-      right: 12,
+      top: 10,
+      right: 10,
       backgroundColor: 'rgba(0, 0, 0, 0.5)',
       borderRadius: 20,
       padding: 8,
     },
     content: {
-      padding: 8,
-      height: cardHeight * 0.4, // 40% of card height for content
+      padding: 10,
+      height: cardHeight * 0.35, // 35% of card height for content
       justifyContent: 'space-between',
     },
     location: {
@@ -139,12 +139,14 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       fontFamily: 'Inter-SemiBold',
       color: theme.text,
       marginBottom: 2,
+      numberOfLines: 1,
     },
     description: {
       fontSize: 10,
       fontFamily: 'Inter-Regular',
       color: theme.textSecondary,
       marginBottom: 4,
+      numberOfLines: 1,
     },
     ratingContainer: {
       flexDirection: 'row',
@@ -187,6 +189,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       fontSize: 9,
       fontFamily: 'Inter-SemiBold',
       color: theme.text,
+      numberOfLines: 1,
     },
   });
 
