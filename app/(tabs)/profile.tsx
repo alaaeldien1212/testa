@@ -320,7 +320,7 @@ export default function ProfileScreen() {
       marginLeft: 6,
     },
     listingsGrid: {
-      paddingLeft: 24,
+      paddingLeft: 0,
       paddingBottom: 120,
     },
     emptyState: {

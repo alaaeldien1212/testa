@@ -320,7 +320,7 @@ export default function HomeScreen() {
       paddingBottom: 120,
     },
     propertiesList: {
-      paddingLeft: 24,
+      paddingLeft: 0,
     },
     loadingContainer: {
       flex: 1,
@@ -437,11 +437,15 @@ export default function HomeScreen() {
     return (
       <View style={styles.sectionContainer}>
         <Text style={styles.sectionTitle}>Explore nearby</Text>
-        <View style={styles.propertiesList}>
+        <ScrollView 
+          horizontal 
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.propertiesList}
+        >
           {properties.map((property) => (
             <PropertyCard key={property.id} property={property} />
           ))}
-        </View>
+        </ScrollView>
       </View>
     );
   };

@@ -490,9 +490,7 @@ export default function SearchScreen() {
       marginBottom: 16,
     },
     propertyGrid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 16,
+      paddingLeft: 0,
       paddingBottom: 120,
     },
     timeSelectionSection: {
@@ -967,25 +965,25 @@ export default function SearchScreen() {
             {filteredProperties.length} properties found
           </Text>
           
-          <View style={styles.propertyGrid}>
-            {loading ? (
+          {loading ? (
+            <View style={{ alignItems: 'center', paddingVertical: 32 }}>
               <ActivityIndicator size="large" color={theme.text} />
-            ) : error ? (
-              <Text style={{ color: theme.textSecondary, textAlign: 'center', padding: 20 }}>{error}</Text>
-            ) : filteredProperties.length === 0 ? (
-              <Text style={{ color: theme.textSecondary, textAlign: 'center', padding: 20 }}>No properties found matching your criteria.</Text>
-            ) : (
-              <ScrollView 
-                horizontal 
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ paddingLeft: 24 }}
-              >
-                {filteredProperties.map((property) => (
-                  <PropertyCard key={property.id} property={property} />
-                ))}
-              </ScrollView>
-            )}
-          </View>
+            </View>
+          ) : error ? (
+            <Text style={{ color: theme.textSecondary, textAlign: 'center', padding: 20 }}>{error}</Text>
+          ) : filteredProperties.length === 0 ? (
+            <Text style={{ color: theme.textSecondary, textAlign: 'center', padding: 20 }}>No properties found matching your criteria.</Text>
+          ) : (
+            <ScrollView 
+              horizontal 
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.propertyGrid}
+            >
+              {filteredProperties.map((property) => (
+                <PropertyCard key={property.id} property={property} />
+              ))}
+            </ScrollView>
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>

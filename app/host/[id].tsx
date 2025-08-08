@@ -380,7 +380,7 @@ export default function HostProfileScreen() {
       marginBottom: 16,
     },
     listingsGrid: {
-      paddingLeft: 24,
+      paddingLeft: 0,
       paddingBottom: 120,
     },
     emptyState: {
