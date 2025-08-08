@@ -7,9 +7,6 @@ import { Heart, Star, User } from 'lucide-react-native';
 import { Property } from '@/types';
 import { addToFavorites, removeFromFavorites, isListingFavorited } from '@/lib/favorites';
 
-const { width } = Dimensions.get('window');
-const cardWidth = (width - 64) / 2;
-
 interface PropertyCardProps {
   property: Property;
 }
@@ -77,7 +74,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
 
   const styles = StyleSheet.create({
     container: {
-      width: cardWidth,
+      width: '100%',
       backgroundColor: theme.surface,
       borderRadius: 16,
       borderWidth: 1,
@@ -87,6 +84,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       shadowOpacity: 0.1,
       shadowRadius: 8,
       elevation: 4,
+      marginBottom: 16,
     },
     imageContainer: {
       position: 'relative',
@@ -96,7 +94,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
     },
     image: {
       width: '100%',
-      height: 140,
+      height: 200,
       backgroundColor: theme.border,
     },
     favoriteButton: {

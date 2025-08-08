@@ -490,10 +490,6 @@ export default function SearchScreen() {
       marginBottom: 16,
     },
     propertyGrid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      justifyContent: 'space-between',
-      gap: 16,
       paddingBottom: 120,
     },
     timeSelectionSection: {

@@ -90,11 +90,7 @@ export default function HomeScreen() {
       marginTop: 24,
       marginBottom: 16,
     },
-    propertyGrid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      justifyContent: 'space-between',
-      gap: 16,
+    propertiesList: {
       paddingBottom: 120,
     },
     loadingContainer: {
@@ -182,7 +178,7 @@ export default function HomeScreen() {
     return (
       <>
         <Text style={styles.sectionTitle}>Explore nearby</Text>
-        <View style={styles.propertyGrid}>
+        <View style={styles.propertiesList}>
           {properties.map((property) => (
             <PropertyCard key={property.id} property={property} />
           ))}

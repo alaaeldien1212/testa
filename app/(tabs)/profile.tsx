@@ -320,10 +320,6 @@ export default function ProfileScreen() {
       marginLeft: 6,
     },
     listingsGrid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      justifyContent: 'space-between',
-      gap: 16,
       paddingBottom: 120,
     },
     emptyState: {
