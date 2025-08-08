@@ -4,9 +4,7 @@ import { router } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { HeaderComponent } from '@/components/HeaderComponent';
-import { SearchBar } from '@/components/SearchBar';
-import { CategoryTabs } from '@/components/CategoryTabs';
+import { PromoBanner } from '@/components/PromoBanner';
 import { PropertyCard } from '@/components/PropertyCard';
 import { fetchActiveProperties, debugListings, approveTestListing } from '@/lib/admin';
 import { Property } from '@/types';
@@ -190,11 +188,9 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <HeaderComponent />
       <ScrollView showsVerticalScrollIndicator={false}>
         <View style={styles.content}>
-          <SearchBar />
-          <CategoryTabs />
+          <PromoBanner />
           {renderContent()}
         </View>
       </ScrollView>

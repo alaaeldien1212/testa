@@ -1391,7 +1391,7 @@ export const debugListings = async () => {
   try {
     const { data: listings, error } = await supabase
       .from('listings')
-      .select('*, profiles!listings_user_id_fkey(name, avatar_url)')
+      .select('*, profiles:user_id(name, avatar_url)')
       .order('created_at', { ascending: false });
 
     if (error) {

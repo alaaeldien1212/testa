@@ -89,6 +89,14 @@ export default function AdminDashboardScreen() {
       count: '',
     },
     {
+      id: 'banners',
+      title: 'Advertising Banners',
+      description: 'Manage promotional banners on the home page',
+      icon: BarChart3,
+      route: '/admin/banners',
+      count: '',
+    },
+    {
       id: 'settings',
       title: 'Platform Settings',
       description: 'Configure platform rules and policies',
