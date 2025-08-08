@@ -919,7 +919,15 @@ export const fetchActiveProperties = async (): Promise<Property[]> => {
     
     const { data: listings, error } = await supabase
       .from('listings')
-      .select('*, profiles!listings_user_id_fkey(name, avatar_url)')
+      .select(`
+        *,
+        profiles!listings_user_id_fkey (
+          id,
+          name,
+          avatar_url,
+          is_verified
+        )
+      `)
       .eq('status', 'active')
       .order('created_at', { ascending: false });
 
@@ -950,9 +958,9 @@ export const fetchActiveProperties = async (): Promise<Property[]> => {
       image: listing.images && listing.images.length > 0 ? listing.images[0] : '',
       images: listing.images || [],
       amenities: listing.amenities || [],
-      hostName: listing.profiles?.name || 'Unknown Host',
-      hostId: listing.user_id,
-      hostAvatar: listing.profiles?.avatar_url,
+      hostName: listing.profiles?.name || `Host ${listing.user_id.slice(0, 8)}`,
+      hostId: listing.profiles?.id || listing.user_id,
+      hostAvatar: listing.profiles?.avatar_url || '',
       isAvailable: listing.status === 'active',
       houseRules: {
         checkIn: listing.house_rules?.checkIn || '3:00 PM',
@@ -989,7 +997,15 @@ export const searchProperties = async (filters: {
   try {
     let query = supabase
       .from('listings')
-      .select('*, profiles!listings_user_id_fkey(name, avatar_url)')
+      .select(`
+        *,
+        profiles!listings_user_id_fkey (
+          id,
+          name,
+          avatar_url,
+          is_verified
+        )
+      `)
       .eq('status', 'active');
 
     // Apply filters
@@ -1038,9 +1054,9 @@ export const searchProperties = async (filters: {
       image: listing.images && listing.images.length > 0 ? listing.images[0] : '',
       images: listing.images || [],
       amenities: listing.amenities || [],
-      hostName: listing.profiles?.name || 'Unknown Host',
-      hostId: listing.user_id,
-      hostAvatar: listing.profiles?.avatar_url,
+      hostName: listing.profiles?.name || `Host ${listing.user_id.slice(0, 8)}`,
+      hostId: listing.profiles?.id || listing.user_id,
+      hostAvatar: listing.profiles?.avatar_url || '',
       isAvailable: listing.status === 'active',
       houseRules: {
         checkIn: listing.house_rules?.checkIn || '3:00 PM',

@@ -52,14 +52,21 @@ export default function HostProfileScreen() {
   useEffect(() => {
     if (hostId) {
       fetchHostData();
+    }
+  }, [hostId]);
+
+  useEffect(() => {
+    if (hostProfile?.id && user?.id) {
       checkFollowStatus();
     }
-  }, [hostId, user?.id]);
+  }, [hostProfile?.id, user?.id]);
 
   const fetchHostData = async () => {
     try {
       setLoading(true);
       setError(null);
+
+      console.log('Fetching host data for ID:', hostId);
 
       // Fetch host profile
       const { data: profile, error: profileError } = await supabase
@@ -75,18 +82,43 @@ export default function HostProfileScreen() {
 
       if (!profile) {
         console.error('Host profile not found for ID:', hostId);
-        setError('Host profile not found');
+        
+        // Check if this ID exists in the listings table as a user_id
+        const { data: listing, error: listingError } = await supabase
+          .from('listings')
+          .select('user_id, profiles!listings_user_id_fkey(id, name, email, avatar_url, is_verified, created_at, city, country)')
+          .eq('user_id', hostId)
+          .maybeSingle();
+        
+        if (listing && listing.profiles) {
+          console.log('Found host profile through listings table:', listing.profiles);
+          setHostProfile(listing.profiles);
+        } else {
+          setError('Host profile not found');
+          setLoading(false);
+          return;
+        }
+      } else {
+        setHostProfile(profile);
+      }
+
+      const currentProfile = profile || (await supabase
+        .from('listings')
+        .select('profiles!listings_user_id_fkey(*)')
+        .eq('user_id', hostId)
+        .maybeSingle()
+      ).data?.profiles;
+
+      if (!currentProfile) {
         setLoading(false);
         return;
       }
-
-      setHostProfile(profile);
 
       // Fetch host listings
       const { data: listings, error: listingsError } = await supabase
         .from('listings')
         .select('*')
-        .eq('user_id', hostId)
+        .eq('user_id', currentProfile.id)
         .eq('status', 'active')
         .order('created_at', { ascending: false });
 
@@ -101,7 +133,7 @@ export default function HostProfileScreen() {
       const { count: followersCount, error: followersError } = await supabase
         .from('host_follows')
         .select('*', { count: 'exact', head: true })
-        .eq('host_id', hostId);
+        .eq('host_id', currentProfile.id);
 
       if (!followersError) {
         setFollowersCount(followersCount || 0);
@@ -123,7 +155,7 @@ export default function HostProfileScreen() {
         .from('host_follows')
         .select('id')
         .eq('follower_id', user.id)
-        .eq('host_id', hostId)
+        .eq('host_id', hostProfile?.id || hostId)
         .maybeSingle();
 
       if (data) {
@@ -156,7 +188,7 @@ export default function HostProfileScreen() {
           .from('host_follows')
           .delete()
           .eq('follower_id', user.id)
-          .eq('host_id', hostId);
+          .eq('host_id', hostProfile?.id || hostId);
 
         if (error) {
           throw error;
@@ -171,7 +203,7 @@ export default function HostProfileScreen() {
           .from('host_follows')
           .insert([{
             follower_id: user.id,
-            host_id: hostId as string,
+            host_id: hostProfile?.id || hostId as string,
           }]);
 
         if (error) {
