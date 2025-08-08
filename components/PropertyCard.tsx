@@ -10,7 +10,7 @@ import { getOrCreateConversation } from '@/lib/messaging';
 
 const { width } = Dimensions.get('window');
 const cardWidth = (width - 64) / 2.25; // Show 2 full cards + quarter of third
-const cardHeight = cardWidth; // Make it square
+const cardHeight = cardWidth * 1.3; // Make it taller to fit all content
 
 interface PropertyCardProps {
   property: Property;
@@ -114,7 +114,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       borderTopLeftRadius: 16,
       borderTopRightRadius: 16,
       overflow: 'hidden',
-      height: cardHeight * 0.65, // 65% for image
+      height: cardWidth * 0.7, // Fixed height based on width for image
     },
     image: {
       width: '100%',
@@ -131,15 +131,14 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
     },
     content: {
       padding: 10,
-      height: cardHeight * 0.35, // 35% of card height for content
+      flex: 1, // Take remaining space
       justifyContent: 'space-between',
     },
     location: {
-      fontSize: 12,
+      fontSize: 13,
       fontFamily: 'Inter-SemiBold',
       color: theme.text,
       marginBottom: 2,
-      numberOfLines: 1,
     },
     description: {
       fontSize: 10,
@@ -154,7 +153,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       marginBottom: 4,
     },
     ratingText: {
-      fontSize: 10,
+      fontSize: 11,
       fontFamily: 'Inter-SemiBold',
       color: theme.text,
       marginLeft: 4,
@@ -164,12 +163,12 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       alignItems: 'baseline',
     },
     price: {
-      fontSize: 12,
+      fontSize: 13,
       fontFamily: 'Inter-Bold',
       color: theme.text,
     },
     priceUnit: {
-      fontSize: 10,
+      fontSize: 11,
       fontFamily: 'Inter-Regular',
       color: theme.textSecondary,
     },
