@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, Dimensions, Alert, TextInput, ActivityIndicator } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
+import { useRef } from 'react';
 import { useTheme } from '@/context/ThemeContext';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, Heart, Share, Star, MapPin, Wifi, Car, Snowflake, Utensils, MessageCircle, Clock, Users, Cigarette, PawPrint, Music, Volume2, ChevronLeft, ChevronRight } from 'lucide-react-native';
@@ -766,7 +767,6 @@ export default function PropertyDetailsScreen() {
   const [property, setProperty] = useState<Property | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const scrollViewRef = useRef<ScrollView>(null);
 
   useEffect(() => {
     if (id) {
