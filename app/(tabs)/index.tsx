@@ -559,16 +559,10 @@ export default function HomeScreen() {
                   router.push('/(tabs)/search');
                 }}
               >
-          <View style={styles.propertiesContainer}>
-            <ScrollView 
-              horizontal 
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.propertiesList}
-            >
-              {properties.map((property) => (
-                <PropertyCard key={property.id} property={property} />
-              ))}
-            </ScrollView>
+                <Search size={20} color="#FFFFFF" />
+                <Text style={styles.searchButtonText}>Search</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       )}
