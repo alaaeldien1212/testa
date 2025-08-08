@@ -100,7 +100,7 @@ export const PromoBanner: React.FC = () => {
       height: 220,
       borderRadius: 16,
       overflow: 'hidden',
-      marginHorizontal: 12,
+      marginHorizontal: 4,
       shadowColor: theme.shadow,
       shadowOffset: { width: 0, height: 4 },
       shadowOpacity: 0.15,
@@ -108,7 +108,7 @@ export const PromoBanner: React.FC = () => {
       elevation: 8,
     },
     banner: {
-      width: width - 24,
+      width: width - 8,
       height: 220,
       position: 'relative',
     },
