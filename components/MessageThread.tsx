@@ -2,7 +2,15 @@ import React from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
-import { Message } from '@/types';
+
+interface Message {
+  id: string;
+  sender: string;
+  avatar: string;
+  lastMessage: string;
+  timestamp: string;
+  unread: boolean;
+}
 
 interface MessageThreadProps {
   message: Message;

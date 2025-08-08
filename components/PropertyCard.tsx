@@ -6,6 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Heart, Star, User } from 'lucide-react-native';
 import { Property } from '@/types';
 import { addToFavorites, removeFromFavorites, isListingFavorited } from '@/lib/favorites';
+import { getOrCreateConversation } from '@/lib/messaging';
 
 interface PropertyCardProps {
   property: Property;
@@ -59,6 +60,23 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       Alert.alert('Error', 'Failed to update favorites. Please try again.');
     } finally {
       setFavoriteLoading(false);
+    }
+  };
+
+  const handleContactHost = async (e: any) => {
+    e.stopPropagation();
+    
+    if (!user?.id) {
+      Alert.alert('Login Required', 'Please log in to contact hosts');
+      return;
+    }
+
+    try {
+      const conversationId = await getOrCreateConversation(user.id, property.hostId);
+      router.push(`/chat/${conversationId}`);
+    } catch (error) {
+      console.error('Error creating conversation:', error);
+      Alert.alert('Error', 'Failed to start conversation. Please try again.');
     }
   };
 
@@ -162,6 +180,17 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       fontFamily: 'Inter-SemiBold',
       color: theme.text,
     },
+    contactButton: {
+      backgroundColor: theme.text,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 12,
+    },
+    contactButtonText: {
+      fontSize: 10,
+      fontFamily: 'Inter-SemiBold',
+      color: theme.background,
+    },
   });
 
   return (
@@ -196,6 +225,10 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
             </View>
           )}
           <Text style={styles.hostName}>by {property.hostName}</Text>
+        </TouchableOpacity>
+        
+        <TouchableOpacity style={styles.contactButton} onPress={handleContactHost}>
+          <Text style={styles.contactButtonText}>Contact</Text>
         </TouchableOpacity>
         
         <View style={styles.ratingContainer}>

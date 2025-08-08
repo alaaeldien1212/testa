@@ -5,9 +5,11 @@ import { useTheme } from '@/context/ThemeContext';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, Heart, Share, Star, MapPin, Wifi, Car, Snowflake, Utensils, MessageCircle, Clock, Users, Cigarette, PawPrint, Music, Volume2, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { fetchActiveProperties } from '@/lib/admin';
+import { useAuth } from '@/context/AuthContext';
 import { ReviewCard } from '@/components/ReviewCard';
 import { Calendar } from 'react-native-calendars';
 import { Property } from '@/lib/admin';
+import { getOrCreateConversation } from '@/lib/messaging';
 
 const { width } = Dimensions.get('window');
 
@@ -744,6 +746,7 @@ export default function PropertyDetailsScreen() {
   const params = useLocalSearchParams();
   const id = params?.id as string;
   const { theme } = useTheme();
+  const { user } = useAuth();
   const styles = createStyles(theme);
   const [isFavorite, setIsFavorite] = useState(false);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
@@ -834,8 +837,19 @@ export default function PropertyDetailsScreen() {
     'Rooftop': MapPin,
   };
 
-  const handleContactHost = () => {
-    router.push('/chat/1');
+  const handleContactHost = async () => {
+    if (!user?.id) {
+      Alert.alert('Login Required', 'Please log in to contact the host');
+      return;
+    }
+
+    try {
+      const conversationId = await getOrCreateConversation(user.id, property.hostId);
+      router.push(`/chat/${conversationId}`);
+    } catch (error) {
+      console.error('Error creating conversation:', error);
+      Alert.alert('Error', 'Failed to start conversation. Please try again.');
+    }
   };
 
   const handleSubmitReview = () => {
