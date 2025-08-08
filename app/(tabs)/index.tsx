@@ -1,13 +1,57 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, ActivityIndicator, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, ActivityIndicator, TouchableOpacity, Alert, TextInput } from 'react-native';
 import { router } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { PromoBanner } from '@/components/PromoBanner';
 import { PropertyCard } from '@/components/PropertyCard';
 import { fetchActiveProperties, debugListings, approveTestListing } from '@/lib/admin';
 import { Property } from '@/types';
+import { Search, Chrome as Home, Mountain, Waves, TreePine, Building2, Castle, MapPin, Calendar, Users } from 'lucide-react-native';
+
+const categories = [
+  { id: 'all', title: 'Homes', icon: Home },
+  { id: 'experiences', title: 'Experiences', icon: Mountain },
+  { id: 'services', title: 'Services', icon: Building2 },
+];
+
+const suggestedDestinations = [
+  {
+    id: '1',
+    title: 'Nearby',
+    subtitle: 'Find what\'s around you',
+    icon: MapPin,
+    color: '#E3F2FD',
+  },
+  {
+    id: '2',
+    title: 'San Francisco, CA',
+    subtitle: 'Popular with travelers near you',
+    icon: Building2,
+    color: '#FFF3E0',
+  },
+  {
+    id: '3',
+    title: 'Los Angeles, CA',
+    subtitle: 'Beach destinations',
+    icon: Waves,
+    color: '#E8F5E8',
+  },
+  {
+    id: '4',
+    title: 'New York, NY',
+    subtitle: 'Urban experiences',
+    icon: Building2,
+    color: '#FCE4EC',
+  },
+  {
+    id: '5',
+    title: 'Miami, FL',
+    subtitle: 'Coastal getaways',
+    icon: Waves,
+    color: '#F3E5F5',
+  },
+];
 
 export default function HomeScreen() {
   const { theme } = useTheme();
@@ -15,6 +59,9 @@ export default function HomeScreen() {
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [searchText, setSearchText] = useState('');
+  const [showSearchModal, setShowSearchModal] = useState(false);
 
   useEffect(() => {
     loadProperties();
@@ -25,11 +72,9 @@ export default function HomeScreen() {
       setLoading(true);
       setError(null);
       
-      // Debug: Check all listings in database
       await debugListings();
       
       const data = await fetchActiveProperties();
-      // Transform the data to match the Property interface
       const transformedData: Property[] = data.map(property => ({
         ...property,
         hostAvatar: property.hostAvatar || ''
@@ -45,7 +90,6 @@ export default function HomeScreen() {
 
   const handleApproveTestListing = async () => {
     try {
-      // This is a test function - in a real app, you'd get the listing ID from user input
       Alert.alert(
         'Approve Test Listing',
         'This will approve the first pending listing found. Continue?',
@@ -54,13 +98,9 @@ export default function HomeScreen() {
           {
             text: 'Approve',
             onPress: async () => {
-              // For testing, we'll try to approve a listing
-              // In a real scenario, you'd get the listing ID from the admin panel
               console.log('Attempting to approve a test listing...');
-              // You would need to get the actual listing ID here
-              // await approveTestListing('some-listing-id');
               Alert.alert('Info', 'Please use the admin panel to approve listings.');
-    }
+            }
           }
         ]
       );
@@ -70,6 +110,20 @@ export default function HomeScreen() {
     }
   };
 
+  const handleDestinationSelect = (destination: typeof suggestedDestinations[0]) => {
+    if (destination.id === '1') {
+      // Handle "Nearby" - could trigger location search
+      router.push('/(tabs)/search');
+    } else {
+      // Navigate to search with pre-filled location
+      router.push('/(tabs)/search');
+    }
+  };
+
+  const handleSearchPress = () => {
+    setShowSearchModal(true);
+  };
+
   if (!user) {
     return null;
   }
@@ -77,16 +131,189 @@ export default function HomeScreen() {
   const styles = StyleSheet.create({
     container: {
       flex: 1,
+      backgroundColor: '#F7F7F7',
+    },
+    header: {
       backgroundColor: theme.background,
+      paddingHorizontal: 24,
+      paddingTop: 16,
+      paddingBottom: 8,
+    },
+    searchBar: {
+      backgroundColor: theme.background,
+      borderWidth: 1,
+      borderColor: theme.border,
+      borderRadius: 32,
+      paddingHorizontal: 20,
+      paddingVertical: 16,
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 16,
+      shadowColor: theme.shadow,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.1,
+      shadowRadius: 8,
+      elevation: 4,
+    },
+    searchText: {
+      fontSize: 16,
+      fontFamily: 'Inter-SemiBold',
+      color: theme.text,
+      marginLeft: 12,
+    },
+    searchPlaceholder: {
+      fontSize: 16,
+      fontFamily: 'Inter-Regular',
+      color: theme.textSecondary,
+      marginLeft: 12,
+    },
+    categoryTabs: {
+      flexDirection: 'row',
+      justifyContent: 'center',
+      gap: 32,
+      paddingVertical: 16,
+      backgroundColor: theme.background,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.border,
+    },
+    categoryTab: {
+      alignItems: 'center',
+      paddingVertical: 8,
+      paddingHorizontal: 16,
+    },
+    categoryTabActive: {
+      borderBottomWidth: 2,
+      borderBottomColor: theme.text,
+    },
+    categoryIcon: {
+      marginBottom: 4,
+    },
+    categoryText: {
+      fontSize: 12,
+      fontFamily: 'Inter-SemiBold',
+      color: theme.textSecondary,
+    },
+    categoryTextActive: {
+      color: theme.text,
     },
     content: {
-      paddingHorizontal: 24,
+      flex: 1,
     },
-    sectionTitle: {
-      fontSize: 20,
+    searchModal: {
+      backgroundColor: theme.background,
+      borderRadius: 24,
+      margin: 16,
+      marginTop: 80,
+      padding: 24,
+      shadowColor: theme.shadow,
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.3,
+      shadowRadius: 16,
+      elevation: 16,
+    },
+    modalTitle: {
+      fontSize: 24,
       fontFamily: 'Inter-Bold',
       color: theme.text,
-      marginTop: 24,
+      marginBottom: 24,
+    },
+    searchInput: {
+      backgroundColor: '#F5F5F5',
+      borderRadius: 12,
+      paddingHorizontal: 16,
+      paddingVertical: 16,
+      fontSize: 16,
+      fontFamily: 'Inter-Regular',
+      color: theme.text,
+      marginBottom: 24,
+    },
+    suggestedTitle: {
+      fontSize: 16,
+      fontFamily: 'Inter-SemiBold',
+      color: theme.text,
+      marginBottom: 16,
+    },
+    destinationsList: {
+      gap: 12,
+      marginBottom: 24,
+    },
+    destinationItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: 12,
+    },
+    destinationIcon: {
+      width: 48,
+      height: 48,
+      borderRadius: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: 16,
+    },
+    destinationInfo: {
+      flex: 1,
+    },
+    destinationTitle: {
+      fontSize: 16,
+      fontFamily: 'Inter-SemiBold',
+      color: theme.text,
+      marginBottom: 2,
+    },
+    destinationSubtitle: {
+      fontSize: 14,
+      fontFamily: 'Inter-Regular',
+      color: theme.textSecondary,
+    },
+    searchActions: {
+      flexDirection: 'row',
+      gap: 12,
+    },
+    clearButton: {
+      flex: 1,
+      backgroundColor: 'transparent',
+      borderWidth: 1,
+      borderColor: theme.border,
+      paddingVertical: 16,
+      borderRadius: 12,
+      alignItems: 'center',
+    },
+    clearButtonText: {
+      fontSize: 16,
+      fontFamily: 'Inter-SemiBold',
+      color: theme.text,
+    },
+    searchButton: {
+      flex: 2,
+      backgroundColor: '#E91E63',
+      paddingVertical: 16,
+      borderRadius: 12,
+      alignItems: 'center',
+      flexDirection: 'row',
+      justifyContent: 'center',
+    },
+    searchButtonText: {
+      fontSize: 16,
+      fontFamily: 'Inter-SemiBold',
+      color: '#FFFFFF',
+      marginLeft: 8,
+    },
+    modalOverlay: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: 'rgba(0, 0, 0, 0.5)',
+      zIndex: 1000,
+    },
+    sectionContainer: {
+      paddingHorizontal: 24,
+      paddingVertical: 24,
+    },
+    sectionTitle: {
+      fontSize: 22,
+      fontFamily: 'Inter-Bold',
+      color: theme.text,
       marginBottom: 16,
     },
     propertiesList: {
@@ -120,7 +347,7 @@ export default function HomeScreen() {
     retryButtonText: {
       color: theme.background,
       fontSize: 16,
-      fontFamily: 'Inter-Medium',
+      fontFamily: 'Inter-SemiBold',
     },
     emptyContainer: {
       flex: 1,
@@ -133,6 +360,36 @@ export default function HomeScreen() {
       fontSize: 16,
       color: theme.textSecondary,
       textAlign: 'center',
+    },
+    dateGuestRow: {
+      flexDirection: 'row',
+      gap: 12,
+      marginBottom: 24,
+    },
+    dateGuestCard: {
+      flex: 1,
+      backgroundColor: theme.background,
+      borderWidth: 1,
+      borderColor: theme.border,
+      borderRadius: 12,
+      paddingHorizontal: 16,
+      paddingVertical: 16,
+      shadowColor: theme.shadow,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+      elevation: 4,
+    },
+    cardLabel: {
+      fontSize: 14,
+      fontFamily: 'Inter-SemiBold',
+      color: theme.text,
+      marginBottom: 4,
+    },
+    cardValue: {
+      fontSize: 14,
+      fontFamily: 'Inter-Regular',
+      color: theme.textSecondary,
     },
   });
 
@@ -175,25 +432,137 @@ export default function HomeScreen() {
     }
 
     return (
-      <>
+      <View style={styles.sectionContainer}>
         <Text style={styles.sectionTitle}>Explore nearby</Text>
         <View style={styles.propertiesList}>
           {properties.map((property) => (
             <PropertyCard key={property.id} property={property} />
           ))}
         </View>
-      </>
+      </View>
     );
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView showsVerticalScrollIndicator={false}>
-        <View style={styles.content}>
-          <PromoBanner />
-          {renderContent()}
+    <View style={styles.container}>
+      <SafeAreaView style={{ backgroundColor: theme.background }}>
+        <View style={styles.header}>
+          <TouchableOpacity style={styles.searchBar} onPress={handleSearchPress}>
+            <Search size={20} color={theme.textSecondary} />
+            <Text style={styles.searchPlaceholder}>Start your search</Text>
+          </TouchableOpacity>
         </View>
+
+        <View style={styles.categoryTabs}>
+          {categories.map((category) => {
+            const isActive = selectedCategory === category.id;
+            const IconComponent = category.icon;
+            
+            return (
+              <TouchableOpacity
+                key={category.id}
+                style={[styles.categoryTab, isActive && styles.categoryTabActive]}
+                onPress={() => setSelectedCategory(category.id)}
+              >
+                <IconComponent 
+                  size={24} 
+                  color={isActive ? theme.text : theme.textSecondary}
+                  style={styles.categoryIcon}
+                />
+                <Text style={[styles.categoryText, isActive && styles.categoryTextActive]}>
+                  {category.title}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </SafeAreaView>
+
+      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+        {renderContent()}
       </ScrollView>
-    </SafeAreaView>
+
+      {/* Search Modal */}
+      {showSearchModal && (
+        <View style={styles.modalOverlay}>
+          <TouchableOpacity 
+            style={styles.modalOverlay} 
+            onPress={() => setShowSearchModal(false)}
+          />
+          <View style={styles.searchModal}>
+            <Text style={styles.modalTitle}>Where?</Text>
+            
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search destinations"
+              placeholderTextColor={theme.textSecondary}
+              value={searchText}
+              onChangeText={setSearchText}
+              autoFocus
+            />
+
+            <Text style={styles.suggestedTitle}>Suggested destinations</Text>
+            
+            <View style={styles.destinationsList}>
+              {suggestedDestinations.map((destination) => {
+                const IconComponent = destination.icon;
+                
+                return (
+                  <TouchableOpacity
+                    key={destination.id}
+                    style={styles.destinationItem}
+                    onPress={() => {
+                      handleDestinationSelect(destination);
+                      setShowSearchModal(false);
+                    }}
+                  >
+                    <View style={[styles.destinationIcon, { backgroundColor: destination.color }]}>
+                      <IconComponent size={24} color={theme.text} />
+                    </View>
+                    <View style={styles.destinationInfo}>
+                      <Text style={styles.destinationTitle}>{destination.title}</Text>
+                      <Text style={styles.destinationSubtitle}>{destination.subtitle}</Text>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <View style={styles.dateGuestRow}>
+              <TouchableOpacity style={styles.dateGuestCard}>
+                <Text style={styles.cardLabel}>When</Text>
+                <Text style={styles.cardValue}>Add dates</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.dateGuestCard}>
+                <Text style={styles.cardLabel}>Who</Text>
+                <Text style={styles.cardValue}>Add guests</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.searchActions}>
+              <TouchableOpacity 
+                style={styles.clearButton}
+                onPress={() => {
+                  setSearchText('');
+                  setShowSearchModal(false);
+                }}
+              >
+                <Text style={styles.clearButtonText}>Clear all</Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={styles.searchButton}
+                onPress={() => {
+                  setShowSearchModal(false);
+                  router.push('/(tabs)/search');
+                }}
+              >
+                <Search size={16} color="#FFFFFF" />
+                <Text style={styles.searchButtonText}>Search</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      )}
+    </View>
   );
 }
