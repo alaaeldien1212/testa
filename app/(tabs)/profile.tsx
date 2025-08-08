@@ -166,7 +166,7 @@ export default function ProfileScreen() {
       borderColor: theme.text,
       padding: 16,
       borderRadius: 12,
-      marginBottom: 32,
+      marginBottom: 140,
     },
     logoutText: {
       color: theme.text,
