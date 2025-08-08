@@ -213,7 +213,7 @@ export const isListingFavorited = async (userId: string, listingId: string): Pro
       .select('id')
       .eq('user_id', userId)
       .eq('listing_id', listingId)
-      .single();
+      .maybeSingle();
 
     if (error && error.code !== 'PGRST116') { // PGRST116 = no rows returned
       console.error('Error checking favorite status:', error);

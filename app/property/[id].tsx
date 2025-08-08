@@ -1363,7 +1363,7 @@ export default function PropertyDetailsScreen() {
                       styles.quickAddOptionPrice,
                       selectedExtraHours === 4 && styles.quickAddOptionPriceActive
                     ]}>
-                      +${4 * property.hourlyPricing.fourHours}
+                      <Text>+${4 * property.hourlyPricing.fourHours}</Text>
                     </Text>
                   </TouchableOpacity>
                   
@@ -1384,7 +1384,7 @@ export default function PropertyDetailsScreen() {
                       styles.quickAddOptionPrice,
                       selectedExtraHours === 6 && styles.quickAddOptionPriceActive
                     ]}>
-                      +${6 * property.hourlyPricing.sixHours}
+                      <Text>+${6 * property.hourlyPricing.sixHours}</Text>
                     </Text>
                   </TouchableOpacity>
                   
@@ -1405,7 +1405,7 @@ export default function PropertyDetailsScreen() {
                       styles.quickAddOptionPrice,
                       selectedExtraHours === 12 && styles.quickAddOptionPriceActive
                     ]}>
-                      +${12 * property.hourlyPricing.twelveHours}
+                      <Text>+${12 * property.hourlyPricing.twelveHours}</Text>
                     </Text>
                   </TouchableOpacity>
                 </View>

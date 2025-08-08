@@ -88,11 +88,17 @@ export default function HostProfileScreen() {
           .from('listings')
           .select('user_id, profiles!listings_user_id_fkey(id, name, email, avatar_url, is_verified, created_at, city, country)')
           .eq('user_id', hostId)
-          .maybeSingle();
+          .limit(1)
+          .single();
         
-        if (listing && listing.profiles) {
+        if (!listingError && listing && listing.profiles) {
           console.log('Found host profile through listings table:', listing.profiles);
           setHostProfile(listing.profiles);
+          const currentProfile = listing.profiles;
+          
+          // Continue with fetching listings and followers count
+          await fetchHostListingsAndStats(currentProfile);
+          return;
         } else {
           setError('Host profile not found');
           setLoading(false);
@@ -100,20 +106,19 @@ export default function HostProfileScreen() {
         }
       } else {
         setHostProfile(profile);
+        await fetchHostListingsAndStats(profile);
       }
 
-      const currentProfile = profile || (await supabase
-        .from('listings')
-        .select('profiles!listings_user_id_fkey(*)')
-        .eq('user_id', hostId)
-        .maybeSingle()
-      ).data?.profiles;
+    } catch (err) {
+      console.error('Error fetching host data:', err);
+      setError('Failed to load host profile. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-      if (!currentProfile) {
-        setLoading(false);
-        return;
-      }
-
+  const fetchHostListingsAndStats = async (currentProfile: HostProfile) => {
+    try {
       // Fetch host listings
       const { data: listings, error: listingsError } = await supabase
         .from('listings')
@@ -139,11 +144,8 @@ export default function HostProfileScreen() {
         setFollowersCount(followersCount || 0);
       }
 
-    } catch (err) {
-      console.error('Error fetching host data:', err);
-      setError('Failed to load host profile. Please try again.');
-    } finally {
-      setLoading(false);
+    } catch (error) {
+      console.error('Error fetching host listings and stats:', error);
     }
   };
 
