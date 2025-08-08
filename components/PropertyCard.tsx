@@ -9,7 +9,8 @@ import { addToFavorites, removeFromFavorites, isListingFavorited } from '@/lib/f
 import { getOrCreateConversation } from '@/lib/messaging';
 
 const { width } = Dimensions.get('window');
-const cardWidth = (width - 72) / 2.5; // Account for padding and gaps to show 2.5 cards
+const cardWidth = (width - 80) / 2.5; // Account for padding and gaps to show 2.5 cards
+const cardHeight = cardWidth; // Make it square
 
 interface PropertyCardProps {
   property: Property;
@@ -96,6 +97,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
   const styles = StyleSheet.create({
     container: {
       width: cardWidth,
+      height: cardHeight,
       backgroundColor: theme.surface,
       borderRadius: 16,
       borderWidth: 1,
@@ -112,10 +114,11 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       borderTopLeftRadius: 16,
       borderTopRightRadius: 16,
       overflow: 'hidden',
+      flex: 1,
     },
     image: {
       width: '100%',
-      height: 120,
+      flex: 1,
       backgroundColor: theme.border,
     },
     favoriteButton: {
@@ -127,27 +130,29 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       padding: 8,
     },
     content: {
-      padding: 10,
+      padding: 8,
+      height: cardHeight * 0.4, // 40% of card height for content
+      justifyContent: 'space-between',
     },
     location: {
-      fontSize: 14,
+      fontSize: 12,
       fontFamily: 'Inter-SemiBold',
       color: theme.text,
-      marginBottom: 4,
+      marginBottom: 2,
     },
     description: {
-      fontSize: 11,
+      fontSize: 10,
       fontFamily: 'Inter-Regular',
       color: theme.textSecondary,
-      marginBottom: 8,
+      marginBottom: 4,
     },
     ratingContainer: {
       flexDirection: 'row',
       alignItems: 'center',
-      marginBottom: 8,
+      marginBottom: 4,
     },
     ratingText: {
-      fontSize: 11,
+      fontSize: 10,
       fontFamily: 'Inter-SemiBold',
       color: theme.text,
       marginLeft: 4,
@@ -157,29 +162,29 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       alignItems: 'baseline',
     },
     price: {
-      fontSize: 14,
+      fontSize: 12,
       fontFamily: 'Inter-Bold',
       color: theme.text,
     },
     priceUnit: {
-      fontSize: 12,
+      fontSize: 10,
       fontFamily: 'Inter-Regular',
       color: theme.textSecondary,
     },
     hostSection: {
       flexDirection: 'row',
       alignItems: 'center',
-      marginBottom: 8,
+      marginBottom: 4,
     },
     hostAvatar: {
-      width: 16,
-      height: 16,
-      borderRadius: 8,
+      width: 14,
+      height: 14,
+      borderRadius: 7,
       backgroundColor: theme.border,
-      marginRight: 6,
+      marginRight: 4,
     },
     hostName: {
-      fontSize: 10,
+      fontSize: 9,
       fontFamily: 'Inter-SemiBold',
       color: theme.text,
     },
