@@ -9,7 +9,7 @@ import { addToFavorites, removeFromFavorites, isListingFavorited } from '@/lib/f
 import { getOrCreateConversation } from '@/lib/messaging';
 
 const { width } = Dimensions.get('window');
-const cardWidth = (width - 64) / 2.5; // Show 2.5 cards with half of third visible
+const cardWidth = (width - 64) / 2.25; // Show 2 full cards + quarter of third
 const cardHeight = cardWidth; // Make it square
 
 interface PropertyCardProps {
