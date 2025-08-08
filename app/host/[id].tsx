@@ -69,11 +69,15 @@ export default function HostProfileScreen() {
         .maybeSingle();
 
       if (profileError) {
+        console.error('Profile fetch error:', profileError);
         throw profileError;
       }
 
       if (!profile) {
-        throw new Error('Host profile not found');
+        console.error('Host profile not found for ID:', hostId);
+        setError('Host profile not found');
+        setLoading(false);
+        return;
       }
 
       setHostProfile(profile);

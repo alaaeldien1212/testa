@@ -8,7 +8,8 @@ import { HeaderComponent } from '@/components/HeaderComponent';
 import { SearchBar } from '@/components/SearchBar';
 import { CategoryTabs } from '@/components/CategoryTabs';
 import { PropertyCard } from '@/components/PropertyCard';
-import { fetchActiveProperties, debugListings, approveTestListing, Property } from '@/lib/admin';
+import { fetchActiveProperties, debugListings, approveTestListing } from '@/lib/admin';
+import { Property } from '@/types';
 
 export default function HomeScreen() {
   const { theme } = useTheme();

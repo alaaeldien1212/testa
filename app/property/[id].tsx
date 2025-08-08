@@ -1150,7 +1150,7 @@ export default function PropertyDetailsScreen() {
           <View style={styles.hostSection}>
             <TouchableOpacity 
               style={styles.hostClickableArea}
-              onPress={() => router.push(`/host/${property.id}`)}
+              onPress={() => router.push(`/host/${property.hostId}`)}
             >
               <Image source={{ uri: property.hostAvatar }} style={styles.hostAvatar} />
               <View style={styles.hostInfo}>
