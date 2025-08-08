@@ -921,14 +921,13 @@ export const fetchActiveProperties = async (): Promise<Property[]> => {
       .from('listings')
       .select(`
         *,
-        profiles!listings_user_id_fkey (
+        profiles:user_id (
           id,
           name,
-          avatar_url,
-          is_verified
+          avatar_url
         )
       `)
-      .eq('status', 'active')
+      .in('status', ['active', 'approved'])
       .order('created_at', { ascending: false });
 
     console.log('Raw listings data:', listings);
@@ -958,9 +957,9 @@ export const fetchActiveProperties = async (): Promise<Property[]> => {
       image: listing.images && listing.images.length > 0 ? listing.images[0] : '',
       images: listing.images || [],
       amenities: listing.amenities || [],
-      hostName: listing.profiles?.name || `Host ${listing.user_id.slice(0, 8)}`,
-      hostId: listing.profiles?.id || listing.user_id,
-      hostAvatar: listing.profiles?.avatar_url || '',
+      hostName: listing.profiles?.name || 'Unknown Host',
+      hostId: listing.user_id,
+      hostAvatar: listing.profiles?.avatar_url,
       isAvailable: listing.status === 'active',
       houseRules: {
         checkIn: listing.house_rules?.checkIn || '3:00 PM',
@@ -975,6 +974,16 @@ export const fetchActiveProperties = async (): Promise<Property[]> => {
     }));
 
     console.log('Transformed properties:', properties);
+    
+    // Log host data for debugging
+    properties.forEach((property, index) => {
+      console.log(`Property ${index + 1} host data:`, {
+        hostId: property.hostId,
+        hostName: property.hostName,
+        hostAvatar: property.hostAvatar
+      });
+    });
+    
     return properties;
   } catch (error) {
     console.error('Error in fetchActiveProperties:', error);

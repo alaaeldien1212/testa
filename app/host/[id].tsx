@@ -68,46 +68,22 @@ export default function HostProfileScreen() {
 
       console.log('Fetching host data for ID:', hostId);
 
-      // Fetch host profile
+      // First, try to fetch host profile directly
       const { data: profile, error: profileError } = await supabase
         .from('profiles')
         .select('*')
         .eq('id', hostId)
-        .maybeSingle();
+        .single();
 
       if (profileError) {
-        console.error('Profile fetch error:', profileError);
-        throw profileError;
+        console.error('Direct profile fetch failed:', profileError);
+        setError('Host profile not found');
+        return;
       }
 
-      if (!profile) {
-        console.error('Host profile not found for ID:', hostId);
-        
-        // Check if this ID exists in the listings table as a user_id
-        const { data: listing, error: listingError } = await supabase
-          .from('listings')
-          .select('user_id, profiles!listings_user_id_fkey(id, name, email, avatar_url, is_verified, created_at, city, country)')
-          .eq('user_id', hostId)
-          .limit(1)
-          .single();
-        
-        if (!listingError && listing && listing.profiles) {
-          console.log('Found host profile through listings table:', listing.profiles);
-          setHostProfile(listing.profiles);
-          const currentProfile = listing.profiles;
-          
-          // Continue with fetching listings and followers count
-          await fetchHostListingsAndStats(currentProfile);
-          return;
-        } else {
-          setError('Host profile not found');
-          setLoading(false);
-          return;
-        }
-      } else {
-        setHostProfile(profile);
-        await fetchHostListingsAndStats(profile);
-      }
+      console.log('Host profile found:', profile);
+      setHostProfile(profile);
+      await fetchHostListingsAndStats(profile);
 
     } catch (err) {
       console.error('Error fetching host data:', err);

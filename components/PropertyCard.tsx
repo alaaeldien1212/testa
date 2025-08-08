@@ -82,7 +82,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
 
   const handleHostPress = (e: any) => {
     e.stopPropagation();
-    // Navigate to host profile using the actual host user ID
+    console.log('Navigating to host profile with ID:', property.hostId);
     router.push(`/host/${property.hostId}`);
   };
 
