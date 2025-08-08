@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Image,
 import { router } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, Plus, Edit, Trash2, Eye, EyeOff, ChevronUp, ChevronDown, Save, X } from 'lucide-react-native';
+import { ArrowLeft, Plus, CreditCard as Edit, Trash2, Eye, EyeOff, ChevronUp, ChevronDown, Save, X } from 'lucide-react-native';
 
 interface Banner {
   id: string;
