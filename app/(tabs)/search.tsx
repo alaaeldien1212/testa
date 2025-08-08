@@ -490,7 +490,7 @@ export default function SearchScreen() {
       marginBottom: 16,
     },
     propertyGrid: {
-      paddingBottom: 120,
+      paddingBottom: 140,
     },
     timeSelectionSection: {
       backgroundColor: theme.surface,

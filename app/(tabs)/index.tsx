@@ -91,7 +91,7 @@ export default function HomeScreen() {
       marginBottom: 16,
     },
     propertiesList: {
-      paddingBottom: 120,
+      paddingBottom: 140,
     },
     loadingContainer: {
       flex: 1,

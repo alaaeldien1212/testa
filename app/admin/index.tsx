@@ -180,7 +180,7 @@ export default function AdminDashboardScreen() {
     },
     tabsContainer: {
       gap: 16,
-      paddingBottom: 120,
+      paddingBottom: 140,
     },
     tabCard: {
       backgroundColor: theme.surface,

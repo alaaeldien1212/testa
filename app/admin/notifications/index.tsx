@@ -417,7 +417,7 @@ export default function AdminNotificationsScreen() {
     },
     sentNotifications: {
       gap: 12,
-      paddingBottom: 120,
+      paddingBottom: 140,
     },
     sentCard: {
       backgroundColor: theme.background,

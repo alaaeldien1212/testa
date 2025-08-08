@@ -25,7 +25,7 @@ export default function MessagesScreen() {
     },
     messagesContainer: {
       gap: 16,
-      paddingBottom: 120,
+      paddingBottom: 140,
     },
     emptyState: {
       alignItems: 'center',

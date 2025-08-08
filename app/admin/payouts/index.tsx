@@ -277,7 +277,7 @@ export default function AdminPayoutsScreen() {
     },
     payoutsList: {
       gap: 16,
-      paddingBottom: 120,
+      paddingBottom: 140,
     },
     payoutCard: {
       backgroundColor: theme.surface,

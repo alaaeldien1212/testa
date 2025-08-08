@@ -232,6 +232,7 @@ export default function CustomerSupportScreen() {
     },
     categoriesGrid: {
       gap: 12,
+      paddingBottom: 140,
     },
     categoryCard: {
       backgroundColor: theme.surface,

@@ -94,7 +94,7 @@ export default function BookingsScreen() {
     },
     bookingsContainer: {
       gap: 16,
-      paddingBottom: 120,
+      paddingBottom: 140,
     },
     statsContainer: {
       backgroundColor: theme.surface,

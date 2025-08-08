@@ -245,7 +245,7 @@ export default function HostListingsScreen() {
     },
     listingsContainer: {
       gap: 16,
-      paddingBottom: 120,
+      paddingBottom: 140,
     },
     listingCard: {
       backgroundColor: theme.surface,
