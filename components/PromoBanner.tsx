@@ -93,11 +93,11 @@ export const PromoBanner: React.FC = () => {
 
   const styles = StyleSheet.create({
     container: {
-      marginTop: 16,
+      marginTop: 24,
       marginBottom: 24,
     },
     bannerContainer: {
-      height: 160,
+      height: 220,
       borderRadius: 16,
       overflow: 'hidden',
       marginHorizontal: 20,
@@ -109,7 +109,7 @@ export const PromoBanner: React.FC = () => {
     },
     banner: {
       width: width - 40,
-      height: 160,
+      height: 220,
       position: 'relative',
     },
     bannerImage: {
@@ -132,28 +132,28 @@ export const PromoBanner: React.FC = () => {
       alignItems: 'center',
     },
     bannerTitle: {
-      fontSize: 18,
+      fontSize: 22,
       fontFamily: 'Inter-Bold',
       color: '#FFFFFF',
       textAlign: 'center',
-      marginBottom: 6,
+      marginBottom: 8,
     },
     bannerSubtitle: {
-      fontSize: 14,
+      fontSize: 16,
       fontFamily: 'Inter-Regular',
       color: '#FFFFFF',
       textAlign: 'center',
-      marginBottom: 12,
+      marginBottom: 16,
       opacity: 0.9,
     },
     bannerButton: {
       backgroundColor: '#FFFFFF',
-      paddingHorizontal: 16,
-      paddingVertical: 8,
-      borderRadius: 20,
+      paddingHorizontal: 20,
+      paddingVertical: 12,
+      borderRadius: 24,
     },
     bannerButtonText: {
-      fontSize: 14,
+      fontSize: 16,
       fontFamily: 'Inter-SemiBold',
       color: '#000000',
     },
