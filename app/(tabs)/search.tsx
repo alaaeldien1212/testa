@@ -490,7 +490,10 @@ export default function SearchScreen() {
       marginBottom: 16,
     },
     propertyGrid: {
-      paddingBottom: 140,
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 16,
+      paddingBottom: 120,
     },
     timeSelectionSection: {
       backgroundColor: theme.surface,
@@ -972,9 +975,15 @@ export default function SearchScreen() {
             ) : filteredProperties.length === 0 ? (
               <Text style={{ color: theme.textSecondary, textAlign: 'center', padding: 20 }}>No properties found matching your criteria.</Text>
             ) : (
-              filteredProperties.map((property) => (
-              <PropertyCard key={property.id} property={property} />
-              ))
+              <ScrollView 
+                horizontal 
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ paddingLeft: 24 }}
+              >
+                {filteredProperties.map((property) => (
+                  <PropertyCard key={property.id} property={property} />
+                ))}
+              </ScrollView>
             )}
           </View>
         </View>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, Image, TouchableOpacity, StyleSheet, Dimensions } from 'react-native';
+import { View, Text, Image, TouchableOpacity, StyleSheet, Dimensions, Alert } from 'react-native';
 import { router } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
@@ -7,6 +7,9 @@ import { Heart, Star, User } from 'lucide-react-native';
 import { Property } from '@/types';
 import { addToFavorites, removeFromFavorites, isListingFavorited } from '@/lib/favorites';
 import { getOrCreateConversation } from '@/lib/messaging';
+
+const { width } = Dimensions.get('window');
+const cardWidth = (width - 72) / 2.5; // Account for padding and gaps to show 2.5 cards
 
 interface PropertyCardProps {
   property: Property;
@@ -92,7 +95,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
 
   const styles = StyleSheet.create({
     container: {
-      width: '100%',
+      width: cardWidth,
       backgroundColor: theme.surface,
       borderRadius: 16,
       borderWidth: 1,
@@ -102,7 +105,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       shadowOpacity: 0.1,
       shadowRadius: 8,
       elevation: 4,
-      marginBottom: 16,
+      marginRight: 16,
     },
     imageContainer: {
       position: 'relative',
@@ -112,7 +115,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
     },
     image: {
       width: '100%',
-      height: 200,
+      height: 120,
       backgroundColor: theme.border,
     },
     favoriteButton: {
@@ -124,7 +127,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       padding: 8,
     },
     content: {
-      padding: 12,
+      padding: 10,
     },
     location: {
       fontSize: 14,
@@ -133,7 +136,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       marginBottom: 4,
     },
     description: {
-      fontSize: 12,
+      fontSize: 11,
       fontFamily: 'Inter-Regular',
       color: theme.textSecondary,
       marginBottom: 8,
@@ -144,7 +147,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       marginBottom: 8,
     },
     ratingText: {
-      fontSize: 12,
+      fontSize: 11,
       fontFamily: 'Inter-SemiBold',
       color: theme.text,
       marginLeft: 4,
@@ -154,7 +157,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       alignItems: 'baseline',
     },
     price: {
-      fontSize: 16,
+      fontSize: 14,
       fontFamily: 'Inter-Bold',
       color: theme.text,
     },
@@ -169,14 +172,14 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       marginBottom: 8,
     },
     hostAvatar: {
-      width: 20,
-      height: 20,
-      borderRadius: 10,
+      width: 16,
+      height: 16,
+      borderRadius: 8,
       backgroundColor: theme.border,
       marginRight: 6,
     },
     hostName: {
-      fontSize: 12,
+      fontSize: 10,
       fontFamily: 'Inter-SemiBold',
       color: theme.text,
     },

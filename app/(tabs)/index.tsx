@@ -316,8 +316,11 @@ export default function HomeScreen() {
       color: theme.text,
       marginBottom: 16,
     },
+    propertiesContainer: {
+      paddingBottom: 120,
+    },
     propertiesList: {
-      paddingBottom: 140,
+      paddingLeft: 24,
     },
     loadingContainer: {
       flex: 1,
@@ -556,10 +559,16 @@ export default function HomeScreen() {
                   router.push('/(tabs)/search');
                 }}
               >
-                <Search size={16} color="#FFFFFF" />
-                <Text style={styles.searchButtonText}>Search</Text>
-              </TouchableOpacity>
-            </View>
+          <View style={styles.propertiesContainer}>
+            <ScrollView 
+              horizontal 
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.propertiesList}
+            >
+              {properties.map((property) => (
+                <PropertyCard key={property.id} property={property} />
+              ))}
+            </ScrollView>
           </View>
         </View>
       )}

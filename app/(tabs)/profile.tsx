@@ -320,7 +320,8 @@ export default function ProfileScreen() {
       marginLeft: 6,
     },
     listingsGrid: {
-      paddingBottom: 140,
+      paddingLeft: 24,
+      paddingBottom: 120,
     },
     emptyState: {
       alignItems: 'center',
@@ -534,7 +535,11 @@ export default function ProfileScreen() {
             )
           ) : (
             favoriteListings.length > 0 ? (
-              <View style={styles.listingsGrid}>
+              <ScrollView 
+                horizontal 
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.listingsGrid}
+              >
                 {favoriteListings.map((listing) => {
                   // Transform to Property format for PropertyCard
                   const property = {
@@ -570,7 +575,7 @@ export default function ProfileScreen() {
                   
                   return <PropertyCard key={listing.id} property={property} />;
                 })}
-              </View>
+              </ScrollView>
             ) : (
               <View style={styles.emptyState}>
                 <Heart size={48} color={theme.textSecondary} style={styles.emptyIcon} />

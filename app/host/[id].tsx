@@ -380,10 +380,7 @@ export default function HostProfileScreen() {
       marginBottom: 16,
     },
     listingsGrid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      justifyContent: 'space-between',
-      gap: 16,
+      paddingLeft: 24,
       paddingBottom: 120,
     },
     emptyState: {
@@ -574,7 +571,11 @@ export default function HostProfileScreen() {
         </Text>
 
         {hostListings.length > 0 ? (
-          <View style={styles.listingsGrid}>
+          <ScrollView 
+            horizontal 
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.listingsGrid}
+          >
             {hostListings.map((listing) => {
               // Transform listing to Property format for PropertyCard
               const property = {
@@ -610,7 +611,7 @@ export default function HostProfileScreen() {
               
               return <PropertyCard key={listing.id} property={property} />;
             })}
-          </View>
+          </ScrollView>
         ) : (
           <View style={styles.emptyState}>
             <Home size={48} color={theme.textSecondary} style={styles.emptyIcon} />
